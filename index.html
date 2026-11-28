@@ -877,21 +877,21 @@ function politySvg(polities,tint){
       }
       return;
     }
-    const hs='rgba(107,90,68,.15)';
-    const hw=sw(4.2);
-    p.paths.forEach(pp=>{h+=`<path d="${smoothPath(pp[0])}" fill="none" stroke="${hs}" stroke-width="${hw}" stroke-linejoin="round"/>`;});
     const _meEra=JS.eras[state.era];
     const _refOnly=!!(_meEra&&_meEra.modern&&p.role==='main');
-    p.paths.forEach(pp=>{
-      /* V15.7：本朝疆域改用朝代色渐变（纸色→主色→深褐），告别大块平涂；其余政权保持实色。
-         V16.5：现代朝无真实疆域几何，底形仅为定位参照 → 去政权色改淡纸色 + 虚线边，
-         杜绝"民国疆域=现代疆界"的视觉误导。 */
-      const fill=_refOnly?'#efe7d2':(p.role==='main'?'url(#landWash)':col);
-      const op=_refOnly?.55:(p.role==='main'?1:.23);
-      const stroke=_refOnly?'rgba(158,42,43,.42)':`rgba(74,58,42,${p.role==='main'?.30:.22})`;
-      const dash=_refOnly?` stroke-dasharray="${sw(7)},${sw(5)}"`:'';
-      h+=`<path class="region-path" data-r="${esc(p.name)}" d="${smoothPath(pp[0])}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw(p.role==='main'?.85:.7)}" stroke-linejoin="round"${dash}/>`;
-    });
+    /* V16.7：参考江山时序 app.js（_renderPolitiesAndPrefectures）——
+       同一政权所有子路径合并为单个 <path>，fill 与 stroke 同色（纯色，不用渐变）。
+       这同时解决两件事：① 同政权不再因渐变/分块出现深浅不一的红；
+       ② 描边与填充同色，子路径之间的接缝被同色描边填掉，不再露底成缝。
+       现代朝底形仅作定位参照，仍用淡纸色 + 虚线。 */
+    let _d='';
+    p.paths.forEach(pp=>{const d=smoothPath(pp[0]);if(d)_d+=d;});
+    if(!_d)return;
+    const fill=_refOnly?'#efe7d2':col;
+    const op=_refOnly?.62:(p.role==='main'?.92:.30);
+    const stroke=_refOnly?'#efe7d2':col;   // 江山时序做法：stroke 同 fill，消除拼缝
+    const dash=_refOnly?` stroke-dasharray="${sw(7)},${sw(5)}"`:'';
+    h+=`<path class="region-path" data-r="${esc(p.name)}" d="${_d}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw(p.role==='main'?.9:.6)}" stroke-linejoin="round"${dash}/>`;
     const best=bigRing(p.paths);
     if(best&&best.length>6){
       const [cx,cy]=ringCenter(best);
@@ -1057,11 +1057,15 @@ function renderMap(keep){
   if(isOn('polities'))h+=politySvg(shape.polities,era.tint);
   if(isOn('regions')){
     const near=state.zoom>=2.4;
+    /* V16.7：① 去掉 i%3 分档透明度（同朝各区深浅不一的根因），统一 .19；
+       ② 参考江山时序：一个行政区所有子路径合并为单 path，stroke 与 fill 同色，
+          消除区块拼接处的白色缝隙。行政区在政权层之下，用同色淡染即可区分边界。 */
     (shape.regions||[]).forEach((r,i)=>{
-      const color=era.tint||'#9e2a2b';
-      (r.paths||[]).forEach(p=>{
-        h+=`<path class="region-path" data-r="${esc(r.name)}" d="${smoothPath(p[0])}" fill="${color}" fill-opacity="${.18+((i%3)*.035)}" stroke="rgba(107,90,68,.22)" stroke-width="${sw(.55)}" stroke-linejoin="round"/>`;
-      });
+      /* V16.7：现代朝无真实疆域，行政区淡染也去政权红，改中性灰褐，避免红色区块误读 */
+      const color=(era.modern?'#b9a98c':(era.tint||'#9e2a2b'));
+      let _rd='';
+      (r.paths||[]).forEach(p=>{const d=smoothPath(p[0]);if(d)_rd+=d;});
+      if(_rd)h+=`<path class="region-path" data-r="${esc(r.name)}" d="${_rd}" fill="${color}" fill-opacity=".19" stroke="${color}" stroke-opacity=".28" stroke-width="${sw(.5)}" stroke-linejoin="round"/>`;
       if(near&&i<16){
         const best=bigRing(r.paths);
         if(best&&best.length>6){
@@ -1150,7 +1154,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.6</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.7</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -2728,7 +2732,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='0e823fd795';
+  const DATA_VER='339a6cc990';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
