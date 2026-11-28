@@ -1150,7 +1150,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.5</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.6</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -2723,20 +2723,21 @@ init();
 /* ===== Web版：疆域/世界政区/底图 后台加载（首屏已秒开） =====
    三源串行竞速：gcore CDN + fastly CDN + 本地(GitHub Pages)，谁先到用谁；
    全部失败才提示并可重试。疆域与底图各自独立，谁先到先画。
-   V16.3：DATA_VER 由构建时数据内容哈希生成，数据一变 URL 即变，杜绝旧版锁死。 */
+   V16.6：DATA_VER 由内容哈希生成并写进文件名（phases_<ver>.json.gz）。
+   jsDelivr 对 ?query 不参与缓存，只有换路径才能强制回源，杜绝旧版锁死。 */
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='9253dfadb7';
+  const DATA_VER='0e823fd795';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
-     快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。
-     ?v=DATA_VER 让 CDN 按内容缓存：数据更新后自动回源，不再依赖人工改 SHA。 */
+     快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
     'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/',
     'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/',
     'data/'];
-  /* 完整 URL 末尾加 ?v=：query 放最后才生效（放 base 后会把文件名吃掉） */
-  const U=function(base,name){return base+name+'?v='+DATA_VER;};
+  /* 数据文件名带版本：路径变化 = CDN 新缓存键，必然回源取新数据 */
+  const VNAME=function(name){return BASES.map(function(base){return base+name.replace('.json.gz','_'+DATA_VER+'.json.gz');});};
+  const U=function(base,name){return base+name;};
   const tip=document.createElement('div');
   tip.className='geo-tip';
   box.appendChild(tip);
@@ -2796,8 +2797,10 @@ init();
       };
       var chain;
       if(supportsGz){
-        /* 仅 gz 明确 404 才回退同源原始 json；超时/网络错误直接换下一源（json 更大，回退只会更慢） */
-        chain=getJSON(U(base,name+'.gz'),true).catch(function(e){
+        /* V16.6：gz 文件名带内容哈希（phases_<ver>.json.gz），路径变化强制 CDN 回源。
+           仅 gz 明确 404 才回退同源原始 json；超时/网络错误直接换下一源。 */
+        const gzName=name.replace('.json','_'+DATA_VER+'.json.gz');
+        chain=getJSON(U(base,gzName),true).catch(function(e){
           if(e&&e.gz404)return getJSON(U(base,name),false);
           throw e;
         });
