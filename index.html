@@ -139,6 +139,17 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .mapnote{position:absolute;right:9px;bottom:9px;z-index:10;background:rgba(250,244,228,.9);border:1px solid var(--line);color:var(--ink2);border-radius:3px;padding:4px 9px;font-size:10px}
 /* 地图提示双文案：桌面显示 dn（含滚轮），手机显示 dm（触屏） */
 .mapnote .dm{display:none}
+/* ===== V16.11：照江山时序 is-camera-moving 性能模式 =====
+   拖动/缩放中禁用所有动画与过渡、隐藏脉冲圈与省界底衬，避免每帧布局/合成开销。 */
+#map.is-camera-moving *,
+#map.is-camera-moving{animation:none!important;transition:none!important}
+#map.is-camera-moving .cap-breath,
+#map.is-camera-moving .cor-flow,
+#map.is-camera-moving .wroute.flow,
+#map.is-camera-moving .region-shape-casing{display:none!important}
+#map.is-camera-moving .polity-shape,
+#map.is-camera-moving .region-shape,
+#map.is-camera-moving .prefecture-shape{pointer-events:none}
 /* V16.8：照江山时序 .polity-shape —— 半透明纯色 + 同色描边，hover 时加深 */
 .polity-shape{fill-rule:nonzero;transition:fill-opacity .2s;cursor:pointer}
 .polity-shape:hover{fill-opacity:.62}
@@ -1215,7 +1226,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.10</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.11</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -1435,19 +1446,45 @@ function drawBase(){
   ctx.globalAlpha=1;
 }
 /* V15.6：主图与路线叠加层共用同一 transform，保证路线与疆域严丝合缝 */
-function applyView(){
+/* V16.11：照搬江山时序「相机快速路径」——拖动/缩放过程中只改 transform（GPU 合成），
+   跳过 O(节点数) 的文字遍历、canvas 底图重采样、比例尺与徽标更新；松手后再一次性补齐。
+   这是「内容更多却更流畅」的核心：拖动只移动已画好的图层，不重建/不复算。 */
+let _viewRAF=0,_viewPendingFull=false,_wheelT=null;
+function applyView(fast){
   const k=svgK();
   const tf=`translate(${(state.pan.x*k).toFixed(1)}px,${(state.pan.y*k).toFixed(1)}px) scale(${state.zoom})`;
   const s=document.querySelector('#map svg');
   if(s)s.style.transform=tf;
   const ov=$('mapOverlay');
   if(ov)ov.style.transform=tf;
+  if(fast){
+    /* 快速路径：仅 transform，其余全部推迟到松手后的 finishView() */
+    _viewPendingFull=true;
+    return;
+  }
+  finishView();
+}
+function finishView(){
+  if(!_viewPendingFull&&!_viewRAF)return;
+  _viewPendingFull=false;
   /* V16.1：CSS 里的 stroke-width:2px 会被 zoom 一起放大，32× 下变成几十像素白色星芒。
      统一改成由 fz() 换算的屏幕恒定描边，放大后地名只留细细的纸色晕边。 */
   _mapTexts.forEach(t=>t.style.strokeWidth=fz(1.8)+'px');
-  drawBase();                        /* V15.11：底图按新视口采样；同步调用避免后台标签页 rAF 暂停导致高倍不更新 */
+  drawBase();                        /* V15.11：底图按新视口采样；松手后补画，避免每帧重采样 */
   const zb=$('zoomBadge');if(zb)zb.textContent=state.zoom.toFixed(1)+'×';
   updateScalebar();
+}
+/* rAF 合并：pointermove 触发多次时，每帧最多一次 transform 更新 */
+function scheduleView(){
+  const m=$('map');if(m)m.classList.add('is-camera-moving');   /* 进入性能模式 */
+  if(_viewRAF)return;
+  _viewRAF=requestAnimationFrame(()=>{_viewRAF=0;applyView(true);});
+}
+/* 松手：取消未出的帧，退出性能模式，出最终 transform + 补齐精细重绘 */
+function commitView(){
+  if(_viewRAF){cancelAnimationFrame(_viewRAF);_viewRAF=0;}
+  const m=$('map');if(m)m.classList.remove('is-camera-moving');
+  applyView(false);
 }
 /* 比例尺：屏幕恒定 100px 目标长度，按画布中心纬度换算千米并取整（1/2/5×10ⁿ） */
 function updateScalebar(){
@@ -1470,7 +1507,7 @@ function clearActive(){
 }
 /* 以视口锚点缩放：fx/fy 为锚点相对画布中心的 viewBox 偏移，缩放前后锚点所指地理位置不动。
    推导：X = C + T + z*(q*k - C)，令同一 q 在 z' 下仍映射到 X 解得 T' = T*(z'/z) + (X-C)*(1-z'/z)。 */
-function zoomAt(fx,fy,z1){
+function zoomAt(fx,fy,z1,fast){
   const z0=state.zoom;
   z1=Math.min(MAX_ZOOM,Math.max(1,z1));
   if(z1===z0)return;
@@ -1479,7 +1516,10 @@ function zoomAt(fx,fy,z1){
   state.pan.y=state.pan.y*s+fy*(1-s);
   state.zoom=z1;
   clearActive();
-  clampPan();applyView();scheduleRedraw();
+  clampPan();
+  /* V16.11：拖动/捏合中用快速路径；滚轮缩放也先用快速路径，240ms 后由 scheduleRedraw 补精细重绘 */
+  if(fast)scheduleView();
+  else{applyView(false);scheduleRedraw();}
 }
 /* 锚点换算：#map 未被变换，其布局盒即 svg 未变换位置（getBoundingClientRect 不受子级 transform 影响） */
 function viewAnchor(ev,box){const r=box.getBoundingClientRect();const k=r.width/1520||1;return [(ev.clientX-r.left-r.width/2)/k,(ev.clientY-r.top-r.height/2)/k];}
@@ -1504,7 +1544,7 @@ function bindPan(){
       const it=[...ptrs.values()];const d=Math.hypot(it[0].x-it[1].x,it[0].y-it[1].y);
       const mx=(it[0].x+it[1].x)/2,my=(it[0].y+it[1].y)/2;
       const [fx,fy]=viewAnchor({clientX:mx,clientY:my},box);
-      zoomAt(fx,fy,state.zoom*(d/pinch.d));
+      zoomAt(fx,fy,state.zoom*(d/pinch.d),true);
       pinch.d=d;return;
     }
     if(!_drag||ptrs.size>1)return;
@@ -1514,12 +1554,15 @@ function bindPan(){
     if(Math.abs(ev.clientX-_drag.lx)+Math.abs(ev.clientY-_drag.ly)<=4)return;
     if(!_drag.cap){_drag.cap=true;_dragMoved=true;try{box.setPointerCapture(_drag.id);}catch(e){}hideTip();clearActive();}
     _drag.lx=ev.clientX;_drag.ly=ev.clientY;
-    state.pan.x=nx;state.pan.y=ny;clampPan();applyView();
+    state.pan.x=nx;state.pan.y=ny;clampPan();
+    scheduleView();   /* V16.11：rAF 合并 + 只改 transform，不逐帧重采样底图 */
   });
   const end=ev=>{
+    const wasActive=!!(_drag||pinch)||_viewPendingFull;
     ptrs.delete(ev.pointerId);
     if(ptrs.size<2)pinch=null;
     if(_drag)_drag=null;
+    if(wasActive&&ptrs.size===0)commitView();   /* 松手补精细重绘（底图/文字/比例尺） */
   };
   box.addEventListener('pointerup',end);
   box.addEventListener('pointercancel',end);
@@ -1530,7 +1573,9 @@ function bindPan(){
     const d=Math.max(-.45,Math.min(.45,-ev.deltaY*.0022));
     if(!d)return;
     const [fx,fy]=viewAnchor(ev,box);
-    zoomAt(fx,fy,state.zoom*(1+d));
+    zoomAt(fx,fy,state.zoom*(1+d),true);   /* V16.11：快速路径，停手后 finishView 补画 */
+    if(_wheelT)clearTimeout(_wheelT);
+    _wheelT=setTimeout(()=>{_wheelT=null;commitView();},180);
   },{passive:false});
 }
 function tip(html,ev){const t=$('tipEl')||(()=>{const d=document.createElement('div');d.id='tipEl';d.style.cssText='position:fixed;display:none;z-index:99;pointer-events:none;background:#3b2d20;color:#f4ecd8;border-radius:3px;padding:5px 9px;font-size:11px;box-shadow:0 4px 12px rgba(0,0,0,.3)';document.body.appendChild(d);return d;})();t.innerHTML=html;t.style.display='block';moveTip(ev);}
@@ -2797,7 +2842,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='c98435f3e5';
+  const DATA_VER='297e2df88c';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
