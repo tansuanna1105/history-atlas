@@ -1226,7 +1226,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.13</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.14</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -1468,15 +1468,22 @@ function applyView(fast){
   }
   finishView();
 }
+/* V16.14：把屏幕恒定描边修正独立出来，任何非快速视图变更（renderMap 重建、centerOn 定位、
+   resetView、zoomAt 慢路径）都必须执行。旧版把它塞在 finishView 的 guard 里，
+   guard 为 false 时直接 return → centerOn/程序调用后高倍出现白色星芒（真 bug）。 */
+function fixTextStroke(){
+  _mapTexts.forEach(t=>t.style.strokeWidth=fz(1.8)+'px');
+}
 function finishView(){
-  if(!_viewPendingFull&&!_viewRAF)return;
+  const need=_viewPendingFull||_viewRAF;
   _viewPendingFull=false;
   /* V16.1：CSS 里的 stroke-width:2px 会被 zoom 一起放大，32× 下变成几十像素白色星芒。
      统一改成由 fz() 换算的屏幕恒定描边，放大后地名只留细细的纸色晕边。 */
-  _mapTexts.forEach(t=>t.style.strokeWidth=fz(1.8)+'px');
+  fixTextStroke();
   drawBase();                        /* V15.11：底图按新视口采样；松手后补画，避免每帧重采样 */
   const zb=$('zoomBadge');if(zb)zb.textContent=state.zoom.toFixed(1)+'×';
   updateScalebar();
+  return need;
 }
 /* rAF 合并：pointermove 触发多次时，每帧最多一次 transform 更新 */
 function scheduleView(){
@@ -2846,7 +2853,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='f212053bdb';
+  const DATA_VER='9eb83769ad';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
