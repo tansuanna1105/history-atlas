@@ -1226,7 +1226,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.15</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.16</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -1588,6 +1588,17 @@ function bindPan(){
     if(_wheelT)clearTimeout(_wheelT);
     _wheelT=setTimeout(()=>{_wheelT=null;commitView();},180);
   },{passive:false});
+  /* V16.16：双击缩放——空白处双击以指针位置为锚 ×1.6（快速路径 + 防抖补精细重绘，同滚轮）。
+     落在城点/大事图钉/政权/城名等可点元素上的双击直接放行，避免与单击弹卡冲突；拖动误触不缩放。 */
+  box.addEventListener('dblclick',ev=>{
+    ev.preventDefault();
+    if(ev.target.closest('.site-dot,.ms-pin,.wshape,.site-tag,.site-label,.nb-label,.polity-shape,.wshape-label'))return;
+    if(_dragMoved)return;
+    const [fx,fy]=viewAnchor(ev,box);
+    zoomAt(fx,fy,state.zoom*1.6,true);
+    if(_wheelT)clearTimeout(_wheelT);
+    _wheelT=setTimeout(()=>{_wheelT=null;commitView();},180);
+  });
 }
 function tip(html,ev){const t=$('tipEl')||(()=>{const d=document.createElement('div');d.id='tipEl';d.style.cssText='position:fixed;display:none;z-index:99;pointer-events:none;background:#3b2d20;color:#f4ecd8;border-radius:3px;padding:5px 9px;font-size:11px;box-shadow:0 4px 12px rgba(0,0,0,.3)';document.body.appendChild(d);return d;})();t.innerHTML=html;t.style.display='block';moveTip(ev);}
 function moveTip(ev){const t=document.getElementById('tipEl');if(!t||t.style.display==='none')return;if(!ev||typeof ev.clientX!=='number')return;let x=ev.clientX+12,y=ev.clientY+12;if(x+t.offsetWidth>innerWidth-8)x=ev.clientX-t.offsetWidth-12;if(y+t.offsetHeight>innerHeight-8)y=ev.clientY-t.offsetHeight-12;t.style.left=Math.max(4,x)+'px';t.style.top=Math.max(4,y)+'px';}
@@ -1831,6 +1842,16 @@ function showSite(name){
   document.querySelectorAll('#map svg .site-dot.active').forEach(n=>n.classList.remove('active'));
   const dot=document.querySelector(`#map svg .site-dot[data-site="${CSS.escape(name)}"]`);
   if(dot)dot.classList.add('active');
+  /* V16.16：相机跟随——当前相位无此城点（如隋相查「长安」，隋都=大兴，dot 不存在）
+     或城点屏幕矩形完全在 .mapbox 视口外时，把相机带到城点上。
+     图上直接点城/点城名的入口点到的点必然可见，可见性判断天然通过，不移动相机。 */
+  let needFocus=!dot;
+  if(dot){
+    const mr=document.querySelector('.mapbox').getBoundingClientRect();
+    const dr=dot.getBoundingClientRect();
+    needFocus=dr.right<mr.left||dr.left>mr.right||dr.bottom<mr.top||dr.top>mr.bottom;
+  }
+  if(needFocus)focusMap(s.lng,s.lat,5.2);
 }
 function flash(id){const n=$(id);n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash');}
 /* 大事图钉弹卡（复用地图内卡片） */
@@ -2856,7 +2877,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='d06159bd5e';
+  const DATA_VER='ae53312c99';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
