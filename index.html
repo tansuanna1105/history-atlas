@@ -938,7 +938,10 @@ function politySvg(polities,tint){
     const fill=(_refOnly&&_meEra)?(_meEra.tint||'#c8322b'):col;
     const op=(p.role==='main'?.34:.26);
     const dash=_refOnly?` stroke-dasharray="${sw(7)},${sw(5)}"`:'';
-    h+=`<path class="polity-shape" data-r="${esc(p.name)}" d="${_d}" fill="${fill}" fill-opacity="${op}" stroke="${fill}" stroke-opacity="${p.role==='main'?.72:.52}" stroke-width="${sw(p.role==='main'?1.35:1.1)}" stroke-linejoin="round"${dash}/>`;
+    /* V16.9：data-r 必须与地图标注文字一致——现代朝标「中华人民共和国」，
+       若仍写原始 p.name（中华民国），鼠标悬停提示会显示「民国」（用户报的 bug）。 */
+    const _disp=(_meEra&&_meEra.modern&&p.role==='main')?'中华人民共和国':p.name;
+    h+=`<path class="polity-shape" data-r="${esc(_disp)}" d="${_d}" fill="${fill}" fill-opacity="${op}" stroke="${fill}" stroke-opacity="${p.role==='main'?.72:.52}" stroke-width="${sw(p.role==='main'?1.35:1.1)}" stroke-linejoin="round"${dash}/>`;
     const best=bigRing(p.paths);
     if(best&&best.length>6){
       const [cx,cy]=ringCenter(best);
@@ -1108,7 +1111,9 @@ function renderMap(keep){
        行政区不再各自填色（那会让同政权深浅不一、且盖住地形），改为只画「共享边界线」：
        底层浅纸色粗线（casing）衬托 + 上层深色虚线，分区清晰又美观，且地形透出。
        边界路径由 regionBoundaryPath() 按江山时序算法去重生成（共享边只画一次）。 */
-    const _rbd=regionBoundaryPath(shape.regions);
+    /* V16.9：优先用构建时从「未抽稀原始数据」预算的边界（shape.rb），
+       忠实江山时序行政区划；抽稀后的坐标无法逐点匹配共享边，运行时算法会漏掉大量省界。 */
+    const _rbd=shape.rb||regionBoundaryPath(shape.regions);
     if(_rbd){
       const _rc=era.modern?'#732b1b':'rgba(104,28,12,.88)';
       h+=`<path class="region-shape-casing" d="${_rbd}" fill="none" stroke="rgba(250,244,232,.68)" stroke-width="${sw(3)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
@@ -1201,7 +1206,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.8</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.9</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -1266,7 +1271,11 @@ function renderMap(keep){
       const a=WLD.anchors[+n.dataset.w];tip(`<b>${esc(a.n)}</b><br>${esc(a.d)}`,ev);});
     n.addEventListener('mouseleave',()=>{if(core)core.style.transform='';});
   });
-  svg.querySelectorAll('.polity-shape').forEach(n=>n.addEventListener('mouseenter',ev=>tip(`<b>${n.dataset.r||''}</b><br>${era.name} · ${era.snapFrom||era.from}—${era.snapTo||era.to}`,ev)));
+  /* V16.9：现代朝 hover 明确标注底形参照，避免「中华人民共和国」让人误读为现代疆界 */
+  svg.querySelectorAll('.polity-shape').forEach(n=>n.addEventListener('mouseenter',ev=>tip(
+    `<b>${esc(n.dataset.r||'')}</b><br>${esc(era.name)} · ${era.snapFrom||era.from}—${era.snapTo||era.to}`
+    +(era.modern?'<br><span style="color:var(--cinnabar)">底形为历史参照，疆域图未覆盖现代</span>':'')
+    ,ev)));
   svg.addEventListener('mousemove',moveTip);
   svg.addEventListener('mouseleave',hideTip);
 }
@@ -2779,7 +2788,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='c9c525333a';
+  const DATA_VER='ec3d6ac004';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
