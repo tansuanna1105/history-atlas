@@ -139,8 +139,10 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .mapnote{position:absolute;right:9px;bottom:9px;z-index:10;background:rgba(250,244,228,.9);border:1px solid var(--line);color:var(--ink2);border-radius:3px;padding:4px 9px;font-size:10px}
 /* 地图提示双文案：桌面显示 dn（含滚轮），手机显示 dm（触屏） */
 .mapnote .dm{display:none}
-.region-path{transition:fill-opacity .2s;cursor:pointer}
-.region-path:hover{fill-opacity:.55}
+/* V16.8：照江山时序 .polity-shape —— 半透明纯色 + 同色描边，hover 时加深 */
+.polity-shape{fill-rule:nonzero;transition:fill-opacity .2s;cursor:pointer}
+.polity-shape:hover{fill-opacity:.62}
+.region-shape,.region-shape-casing{pointer-events:none}
 /* V14.4 地图字体统一：所有地图内标注（含 wshape-label）统一宋体系字体族，
    消除"君士坦丁堡=宋体、其他=楷体"的混排。 */
 .region-label,.polity-label,.nb-label,.landmark,.site-label,.wa-label,.cor-label,.wshape-label{font-family:'Songti SC','SimSun',serif}
@@ -816,6 +818,46 @@ function smoothPath(ring){
   }
   return out+'Z';
 }
+/* ===== V16.8：照搬江山时序 app.js::_buildRegionBoundaryPath 的边界去重算法 =====
+   行政区划边界只画「被两个及以上区域共享」的边，且每条边只画一次（seenEdges）。
+   这样得到干净的内部界线（无重复描边、无白缝），而不是给每个区域填色+描边。 */
+let _regBoundaryCache={key:null,d:''};
+function regionBoundaryPath(regions){
+  if(!regions||!regions.length)return '';
+  // 缓存键：区域数组引用 + 缩放（smoothPath 依赖 zoom，但这里用直线段不依赖，故只需数组引用）
+  if(_regBoundaryCache.key===regions)return _regBoundaryCache.d;
+  const ptKey=p=>p[0].toFixed(2)+','+p[1].toFixed(2);
+  const edgeKey=(a,b)=>{const k1=ptKey(a),k2=ptKey(b);return k1<k2?k1+'|'+k2:k2+'|'+k1;};
+  // ① 统计每条边出现次数（共享边 >=2）
+  const counts=new Map();
+  const allRings=[];
+  regions.forEach(r=>(r.paths||[]).forEach(pp=>{
+    const ring=pp[0];if(!ring||ring.length<2)return;
+    allRings.push(ring);
+    for(let i=0;i<ring.length-1;i++){
+      const k=edgeKey(ring[i],ring[i+1]);
+      counts.set(k,(counts.get(k)||0)+1);
+    }
+  }));
+  // ② 只保留共享边，投影成直线段；连续边连写（M…L…L），断开处抬笔
+  const seen=new Set();
+  let d='',penX=NaN,penY=NaN;
+  allRings.forEach(ring=>{
+    for(let i=0;i<ring.length-1;i++){
+      const p1=ring[i],p2=ring[i+1],k=edgeKey(p1,p2);
+      if((counts.get(k)||0)<2||seen.has(k)){penX=NaN;penY=NaN;continue;}
+      seen.add(k);
+      const a=proj(p1[0],p1[1]),b=proj(p2[0],p2[1]);
+      const x1=a[0],y1=a[1],x2=b[0],y2=b[1];
+      if(Math.hypot(x2-x1,y2-y1)<0.05)continue;
+      if(x1!==penX||y1!==penY)d+='M'+x1.toFixed(1)+' '+y1.toFixed(1);
+      d+='L'+x2.toFixed(1)+' '+y2.toFixed(1);
+      penX=x2;penY=y2;
+    }
+  });
+  _regBoundaryCache={key:regions,d};
+  return d;
+}
 /* V15.7：朝代主色 ↔ 纸色/深褐混合，给疆域一层柔和明暗过渡（避免大块死色） */
 function mixHex(hex,to,t){
   const a=parseInt(String(hex||'#9e2a2b').replace('#',''),16)||0;
@@ -887,11 +929,16 @@ function politySvg(polities,tint){
     let _d='';
     p.paths.forEach(pp=>{const d=smoothPath(pp[0]);if(d)_d+=d;});
     if(!_d)return;
-    const fill=_refOnly?'#efe7d2':col;
-    const op=_refOnly?.62:(p.role==='main'?.92:.30);
-    const stroke=_refOnly?'#efe7d2':col;   // 江山时序做法：stroke 同 fill，消除拼缝
+    /* V16.8：照江山时序 .polity-shape —— 半透明纯色填充让地形透出，
+       fill/stroke 同色消除拼缝；描边比填充略深以勾勒轮廓。
+       V16.8b：现代朝也用正常淡红半透明（不再压成米色），让省界与分区可辨；
+       「疆域未覆盖」由地图水印 + 说明栏明确，不必再靠压制颜色表达。 */
+    /* V16.8c：现代朝 main 政权用朝代朱砂红（era.tint），不用 1948 相位的蓝灰 tint——
+       配「中华人民共和国」标签才协调；省界虚线仍清晰，水印说明底形参照。 */
+    const fill=(_refOnly&&_meEra)?(_meEra.tint||'#c8322b'):col;
+    const op=(p.role==='main'?.34:.26);
     const dash=_refOnly?` stroke-dasharray="${sw(7)},${sw(5)}"`:'';
-    h+=`<path class="region-path" data-r="${esc(p.name)}" d="${_d}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw(p.role==='main'?.9:.6)}" stroke-linejoin="round"${dash}/>`;
+    h+=`<path class="polity-shape" data-r="${esc(p.name)}" d="${_d}" fill="${fill}" fill-opacity="${op}" stroke="${fill}" stroke-opacity="${p.role==='main'?.72:.52}" stroke-width="${sw(p.role==='main'?1.35:1.1)}" stroke-linejoin="round"${dash}/>`;
     const best=bigRing(p.paths);
     if(best&&best.length>6){
       const [cx,cy]=ringCenter(best);
@@ -1057,21 +1104,21 @@ function renderMap(keep){
   if(isOn('polities'))h+=politySvg(shape.polities,era.tint);
   if(isOn('regions')){
     const near=state.zoom>=2.4;
-    /* V16.7：① 去掉 i%3 分档透明度（同朝各区深浅不一的根因），统一 .19；
-       ② 参考江山时序：一个行政区所有子路径合并为单 path，stroke 与 fill 同色，
-          消除区块拼接处的白色缝隙。行政区在政权层之下，用同色淡染即可区分边界。 */
-    (shape.regions||[]).forEach((r,i)=>{
-      /* V16.7：现代朝无真实疆域，行政区淡染也去政权红，改中性灰褐，避免红色区块误读 */
-      const color=(era.modern?'#b9a98c':(era.tint||'#9e2a2b'));
-      let _rd='';
-      (r.paths||[]).forEach(p=>{const d=smoothPath(p[0]);if(d)_rd+=d;});
-      if(_rd)h+=`<path class="region-path" data-r="${esc(r.name)}" d="${_rd}" fill="${color}" fill-opacity=".19" stroke="${color}" stroke-opacity=".28" stroke-width="${sw(.5)}" stroke-linejoin="round"/>`;
-      if(near&&i<16){
-        const best=bigRing(r.paths);
-        if(best&&best.length>6){
-          const [cx,cy]=ringCenter(best);
-          if(lbl(cx,cy,24))h+=`<text class="region-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(11)}">${esc(r.name)}</text>`;
-        }
+    /* V16.8：照搬江山时序 .region-shape-casing + .region-shape ——
+       行政区不再各自填色（那会让同政权深浅不一、且盖住地形），改为只画「共享边界线」：
+       底层浅纸色粗线（casing）衬托 + 上层深色虚线，分区清晰又美观，且地形透出。
+       边界路径由 regionBoundaryPath() 按江山时序算法去重生成（共享边只画一次）。 */
+    const _rbd=regionBoundaryPath(shape.regions);
+    if(_rbd){
+      const _rc=era.modern?'#732b1b':'rgba(104,28,12,.88)';
+      h+=`<path class="region-shape-casing" d="${_rbd}" fill="none" stroke="rgba(250,244,232,.68)" stroke-width="${sw(3)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+      h+=`<path class="region-shape" d="${_rbd}" fill="none" stroke="${_rc}" stroke-width="${sw(1.45)}" stroke-dasharray="${sw(7)},${sw(3)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+    }
+    if(near)(shape.regions||[]).slice(0,16).forEach(r=>{
+      const best=bigRing(r.paths);
+      if(best&&best.length>6){
+        const [cx,cy]=ringCenter(best);
+        if(lbl(cx,cy,24))h+=`<text class="region-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(11)}">${esc(r.name)}</text>`;
       }
     });
   }
@@ -1154,7 +1201,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.7</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.8</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -1219,7 +1266,7 @@ function renderMap(keep){
       const a=WLD.anchors[+n.dataset.w];tip(`<b>${esc(a.n)}</b><br>${esc(a.d)}`,ev);});
     n.addEventListener('mouseleave',()=>{if(core)core.style.transform='';});
   });
-  svg.querySelectorAll('.region-path').forEach(n=>n.addEventListener('mouseenter',ev=>tip(`<b>${n.dataset.r||''}</b>${n.dataset.role==='neighbor'?'<span style="opacity:.75">（域外政权）</span>':''}<br>${era.name} · ${era.snapFrom||era.from}—${era.snapTo||era.to}`,ev)));
+  svg.querySelectorAll('.polity-shape').forEach(n=>n.addEventListener('mouseenter',ev=>tip(`<b>${n.dataset.r||''}</b><br>${era.name} · ${era.snapFrom||era.from}—${era.snapTo||era.to}`,ev)));
   svg.addEventListener('mousemove',moveTip);
   svg.addEventListener('mouseleave',hideTip);
 }
@@ -2732,7 +2779,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='339a6cc990';
+  const DATA_VER='c9c525333a';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
