@@ -1,0 +1,17 @@
+{
+  "name": "历史时空舆图 · 高中历史互动学习",
+  "short_name": "历史舆图",
+  "description": "中外一图对照的真实历史疆域：十七朝可拖动时间轴、历史行迹、阶段特征与专题知识库。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4ecd8",
+  "theme_color": "#f4ecd8",
+  "icons": [
+    { "src": "pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
