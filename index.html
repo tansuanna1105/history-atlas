@@ -1115,9 +1115,18 @@ function renderMap(keep){
        忠实江山时序行政区划；抽稀后的坐标无法逐点匹配共享边，运行时算法会漏掉大量省界。 */
     const _rbd=shape.rb||regionBoundaryPath(shape.regions);
     if(_rbd){
-      const _rc=era.modern?'#732b1b':'rgba(104,28,12,.88)';
-      h+=`<path class="region-shape-casing" d="${_rbd}" fill="none" stroke="rgba(250,244,232,.68)" stroke-width="${sw(3)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
-      h+=`<path class="region-shape" d="${_rbd}" fill="none" stroke="${_rc}" stroke-width="${sw(1.45)}" stroke-dasharray="${sw(7)},${sw(3)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+      /* V16.10：完全照搬江山时序 css/style.css 的三层省界（.province-boundary-*）：
+         ① casing 浅纸色底衬 2.85px ② interior 深红虚线 1.42px dasharray 7 3
+         ③ outer 中红实线 1.85px 无虚线 —— 实线保证视觉上「完全连上」，
+         虚线叠在上面增加层次，不再是「一段红一段白」的断裂感。
+         用户反馈线太粗：整体按江山原值再乘 0.72 收细。 */
+      const k=.72;
+      const casing=(era.modern?'rgba(250,244,232,.72)':'rgba(250,245,234,.58)');
+      const interior=(era.modern?'#732b1b':'rgba(104,28,12,.88)');
+      const outer=(era.modern?'#a43535':'rgba(132,119,102,.9)');
+      h+=`<path class="region-shape-casing" d="${_rbd}" fill="none" stroke="${casing}" stroke-width="${sw(2.85*k)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+      h+=`<path class="region-shape-outer" d="${_rbd}" fill="none" stroke="${outer}" stroke-width="${sw(1.85*k)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+      h+=`<path class="region-shape" d="${_rbd}" fill="none" stroke="${interior}" stroke-width="${sw(1.42*k)}" stroke-dasharray="${sw(7)},${sw(3)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
     }
     if(near)(shape.regions||[]).slice(0,16).forEach(r=>{
       const best=bigRing(r.paths);
@@ -1206,7 +1215,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.9</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.10</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -2788,7 +2797,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='ec3d6ac004';
+  const DATA_VER='c98435f3e5';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
