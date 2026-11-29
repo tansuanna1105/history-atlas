@@ -1,4 +1,4 @@
-/* 历史时空舆图 PWA Service Worker（V16.18）
+/* 历史时空舆图 PWA Service Worker（V16.19）
    缓存策略（V16.17 设计，与任务书要求一致）：
    1. HTML（index.html）：network-first——保新鲜，防旧缓存锁死；网络失败回退缓存
    2. 内容哈希数据分片（phases_哈希.json.gz 与 wpol_哈希.json.gz）：cache-first——
@@ -8,7 +8,7 @@
    4. 其余 GET（未哈希 json 兜底等）：network-first 回退缓存
    sw.js 自身：不拦截、不缓存；注册端 updateViaCache:'none' 使更新检查绕过 HTTP 缓存
    直取网络（等效 no-cache——GitHub Pages 无法自定义响应头，此为标准替代做法）。 */
-const CACHE = 'atlas-pwa-v16.18';
+const CACHE = 'atlas-pwa-v16.19';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './pwa-192.png', './pwa-512.png'];
 
 const cacheable = r => !!r && (r.ok || r.type === 'opaque');

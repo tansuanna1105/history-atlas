@@ -13,6 +13,13 @@
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f4ecd8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%239e2a2b'/%3E%3Ctext x='16' y='24' font-size='21' text-anchor='middle' fill='%23f4ecd8' font-family='serif'%3E%E5%8F%B2%3C/text%3E%3C/svg%3E">
+<!--FONT_START-->
+<!-- V16.19 照江山时序：地图标注用思源宋体/黑体（Google Fonts 异步加载，media=print 技法不阻塞首屏）。
+     离线版构建时 FONT_START/END 块整体剥离，回退本地衬线栈（Songti SC/SimSun）。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<!--FONT_END-->
 <!--PWA_START-->
 <link rel="manifest" href="manifest.webmanifest">
 <!--PWA_END-->
@@ -157,21 +164,29 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .polity-shape{fill-rule:nonzero;transition:fill-opacity .2s;cursor:pointer}
 .polity-shape:hover{fill-opacity:.62}
 .region-shape,.region-shape-casing{pointer-events:none}
-/* V14.4 地图字体统一：所有地图内标注（含 wshape-label）统一宋体系字体族，
-   消除"君士坦丁堡=宋体、其他=楷体"的混排。 */
-.region-label,.polity-label,.nb-label,.landmark,.site-label,.wa-label,.cor-label,.wshape-label{font-family:'Songti SC','SimSun',serif}
-.region-label{font-weight:700;text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:3px;pointer-events:none;fill:var(--ink)}
-.polity-label{font-weight:800;text-anchor:middle;pointer-events:none;fill:var(--ink);letter-spacing:.18em}
-.nb-label{text-anchor:middle;pointer-events:none;fill:var(--ink2);opacity:.9}
+/* V16.19 完全复刻江山标注体系：地图标注一律无底板，靠纸色描边晕（paint-order:stroke）。
+   字体照 #atlas-svg（思源宋体系优先，Windows 回退宋体）；描边宽度由 fixTextStroke() 按
+   江山各 caption 原值屏幕恒定注入（polity 3.1 / region 2.3 / province 2.1 / site 2.5 / nb 1.8px）。 */
+.region-label,.polity-label,.nb-label,.nb-cap,.landmark,.site-label,.wa-label,.cor-label,.wshape-label,.prov-label{font-family:'Noto Serif SC','Songti SC','SimSun',serif}
+/* 江山 .region-caption：serif 700 9px #522212 晕 rgba(248,243,232,.92) 2.3px */
+.region-label{font-weight:700;text-anchor:middle;paint-order:stroke;stroke:rgba(248,243,232,.92);stroke-linejoin:round;stroke-linecap:round;pointer-events:none;fill:#522212;fill-opacity:.93;letter-spacing:.08em}
+/* 江山 .province-caption：sans 9.2px #6e655b 晕 rgba(248,243,232,.9) 2.1px（现代省名） */
+.prov-label{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-weight:500;text-anchor:middle;paint-order:stroke;stroke:rgba(248,243,232,.9);stroke-linejoin:round;pointer-events:none;fill:#6e655b}
+/* 江山 .polity-caption：serif 700 19px #1c1612 .92 字距 .18em 晕 3.1px */
+.polity-label{font-weight:700;text-anchor:middle;pointer-events:none;fill:#1c1612;fill-opacity:.92;letter-spacing:.18em;paint-order:stroke;stroke:rgba(248,243,232,.92);stroke-linejoin:round;stroke-linecap:round}
+/* 江山 .polity-caption.neighbor：serif 700 14px #5a2d18 .95 字距 .14em 晕 2.8px（大政权邻境如匈奴） */
+.nb-cap{font-weight:700;text-anchor:middle;pointer-events:none;fill:#5a2d18;fill-opacity:.95;letter-spacing:.14em;paint-order:stroke;stroke:rgba(248,243,232,.94);stroke-linejoin:round;stroke-linecap:round}
+/* 江山 .neighbor-caption：sans 8px #686e73 .68 字距 .06em 晕 rgba(246,240,228,.84) 1.8px（部族区域） */
+.nb-label{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-weight:400;text-anchor:middle;pointer-events:none;fill:#686e73;fill-opacity:.68;letter-spacing:.06em;paint-order:stroke;stroke:rgba(246,240,228,.84);stroke-linejoin:round}
 .site-dot{cursor:pointer;transition:r .2s}
 .site-dot.active{stroke:#fff;stroke-width:2.2}
 .site-dot.active .cap-core{stroke:#fff;stroke-width:1.6}
 .cap-core{transition:transform .2s;transform-box:fill-box;transform-origin:center}
 .cap-breath{animation:capBreath 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes capBreath{0%,100%{opacity:.15}50%{opacity:.6}}
-/* 城池/政权/锚点标签：白色柔化底板（blur 云朵），弃用贴字形的描边晕（尖刺白斑）；
-   城名底板整体可点（site-tag g 内），借江山时序"点城名=打开沿革" */
-.site-label{fill:var(--ink2)}
+/* V16.19：城名去底板化（江山 .settlement-node .name：serif 700 9.8px #72190b 晕 2.5px）；
+   城名整体可点（site-tag g 内），借江山时序"点城名=打开沿革" */
+.site-label{font-weight:700;fill:#72190b;paint-order:stroke;stroke:rgba(251,246,236,.96);stroke-linejoin:round;stroke-linecap:round;pointer-events:bounding-box}
 .site-tag:hover .site-label{fill:var(--cinnabar)}
 .ms-pin{cursor:pointer}
 .ms-pin polygon{transition:transform .2s;transform-box:fill-box;transform-origin:center}
@@ -225,7 +240,7 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 /* 世界政区层 */
 .wshape{transition:fill-opacity .2s;cursor:pointer}
 .wshape:hover{fill-opacity:.78;stroke:rgba(59,45,32,.9)}
-.wshape-label{font-weight:700;fill:var(--ink);opacity:.95;paint-order:stroke;stroke:var(--paper);stroke-width:2.2px;stroke-linejoin:round;pointer-events:none}
+.wshape-label{font-weight:600;fill:#1c1612;fill-opacity:.92;paint-order:stroke;stroke:rgba(248,243,232,.92);stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .totop{position:fixed;right:18px;bottom:78px;z-index:50;display:none;background:rgba(158,42,43,.92);color:#f4ecd8;border:none;border-radius:20px;padding:8px 14px;cursor:pointer;font-family:inherit;font-size:12px;letter-spacing:1px;box-shadow:0 4px 14px rgba(90,60,30,.3)}
 .totop:hover{background:var(--cinnabar)}
 /* V15.2 悬浮「回到地图」：长页面在知识模块时可一键回到舆图（15.7 屏，往返成本高） */
@@ -248,14 +263,15 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .cor-flow{animation:ants 1.3s linear infinite}
 .river-path{fill:none;stroke:var(--azure);opacity:.62;stroke-linecap:round}
 .lake-poly{fill:#5f87ab;fill-opacity:.3;stroke:#48708f;pointer-events:none}
-.landmark{fill:var(--ink2);opacity:.75;paint-order:stroke;stroke:var(--paper);stroke-width:2px;pointer-events:none}
-.cor-label{font-weight:700;paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;pointer-events:none;opacity:.92}
+/* V16.19：山河/通道/世界锚点标注去底板化，描边晕照江山 hydro/corridor caption（宽度走 fixTextStroke） */
+.landmark{opacity:.85;paint-order:stroke;stroke:rgba(249,244,234,.94);stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+.cor-label{font-weight:700;paint-order:stroke;stroke:rgba(248,243,232,.92);stroke-linejoin:round;stroke-linecap:round;pointer-events:none;opacity:.92}
 .mapbox::before{content:"";position:absolute;inset:5px;border:1px solid rgba(122,104,80,.3);border-radius:3px;pointer-events:none;z-index:6}
 .wa-dot{cursor:pointer}.wa-dot .cap-core{transition:transform .2s;transform-box:fill-box;transform-origin:center}
 /* V14.1 修复：勿在此设 font-size！CSS 固定值会覆盖内联 font-size="fz(10)"，
    经 scale(zoom) 放大后字号=10*zoom（zoom=6→60px），即放大后"君士坦丁堡"巨字。
    字号交给内联 fz()（w/zoom）保持屏幕恒定。 */
-.wa-label{fill:var(--ink);pointer-events:none}
+.wa-label{paint-order:stroke;stroke:rgba(249,244,234,.94);stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .wroute{fill:none;stroke-dasharray:6 5;opacity:.75;pointer-events:none}
 .info{background:rgba(255,253,247,.85);border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:7px;max-height:600px;overflow:auto}
 .info .yr{font-size:11px;color:var(--cinnabar);font-weight:700;letter-spacing:1px}
@@ -787,18 +803,9 @@ function P(ring){return ring.map(c=>proj(c[0],c[1]).map(v=>Math.round(v*100)/100
 function D(seg){return 'M'+seg.map(c=>proj(c[0],c[1]).map(v=>Math.round(v*100)/100).join(',')).join('L');}
 function ringCenter(ring){let x=0,y=0;ring.forEach(c=>{const p=proj(c[0],c[1]);x+=p[0];y+=p[1];});return [x/ring.length,y/ring.length];}
 function bigRing(paths){let best=null;paths.forEach(p=>{if(p[0]&&(!best||p[0].length>best.length))best=p[0];});return best;}
-/* 标签白色柔化底板：圆角矩形 + 云朵 blur（江山时序式标签观感，弃用贴字形描边晕的尖刺白斑）。
-   尺寸屏幕恒定；anchor: 'start'|'middle'（与 text 的 text-anchor 对应）；wFac: 字距修正 */
-function labelPlaque(tx,ty,txt,fsN,anchor,wFac){
-  const pad=2.2/state.zoom;
-  const wN=txt.length*fsN*(wFac||1.12)+pad*2;
-  const hN=fsN*1.32;
-  const x=anchor==='middle'?tx-wN/2:tx-pad;
-  const y=ty-fsN*1.0-pad*0.35;
-  /* V15.8 性能回退：V15.7 给每个标注加了第二层 blur rect，几十个高斯模糊层拖慢合成。
-     恢复单层柔化底板（去尖刺白斑），把精致度让位给流畅度。 */
-  return `<g filter="url(#lblSoft)"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${wN.toFixed(1)}" height="${hN.toFixed(1)}" rx="${(hN*0.45).toFixed(1)}" fill="#f8f2e2" fill-opacity=".9"/></g>`;
-}
+/* V16.19 完全复刻江山：地图内标注一律去底板（labelPlaque 弃用）。
+   江山做法 = 纸色描边晕（paint-order:stroke，CSS 定义颜色、fixTextStroke() 注入屏幕恒定宽度）
+   + 衬线字体，无矩形/无模糊层——观感与江山一致，且少一层滤镜/矩形更省合成。 */
 /* 环 → SVG path：直段 + 顶点 Q 贝塞尔圆角（借江山时序 smoothRingToSvgPath，GPL 已授权照搬）。
    阈值按屏幕像素恒定换算（u=1/(zoom*k)）：低倍时数据已密、边缘短于阈值不圆润；
    放大后边缘变长、圆角自动接管——任何缩放档都是柔和手绘曲线，无锯齿尖刺 */
@@ -885,13 +892,7 @@ function rbDec(s){
   }
   return o;
 }
-/* V15.7：朝代主色 ↔ 纸色/深褐混合，给疆域一层柔和明暗过渡（避免大块死色） */
-function mixHex(hex,to,t){
-  const a=parseInt(String(hex||'#9e2a2b').replace('#',''),16)||0;
-  const b=parseInt(String(to).replace('#',''),16)||0;
-  const c=sh=>Math.round(((a>>sh)&255)*(1-t)+((b>>sh)&255)*t);
-  return `rgb(${c(16)},${c(8)},${c(0)})`;
-}
+/* V16.19：mixHex 已随 landWash 弃用删除（疆域填色改为数据逐政权 tint） */
 /* 缩放反比缩放：屏幕上线宽/字号恒定 */
 function sw(w){return (w/state.zoom).toFixed(2);}
 /* V14.4 字体统一+放大可读性：所有地图标注统一乘 1.18 系数（屏幕恒定值 9.5→11、11→13、14→16.5），
@@ -924,12 +925,16 @@ function lakeSvg(era){
   });
   return h;
 }
-/* 周边政权：邻境浅褐、对峙政权各自设色、本朝主政权朱砂系
-   边界"宽晕圈+细勾线"双层过渡（V10.2：晕圈更宽更淡、勾线更细更柔，界线不抢画面） */
+/* V16.19 完全复刻江山政区填色（app.js _renderPolitiesAndPrefectures + style.css .polity-shape）：
+   ① 每政权用数据自带 tint（江山原版逐政权低饱和色板），不再整朝一个 tint 大红块；
+   ② fill/stroke 同色（消拼缝），透明度/描边照 .polity-shape(terrain-active)：main .25/.62/1.3、
+      rival .23/.58/1.15、protectorate .17/.64/1.1(dash 5,3)；
+   ③ 邻境标签两级：短名大政权（如 匈奴/吐蕃）用 .polity-caption.neighbor（serif 14px #5a2d18），
+      部族区域用 .neighbor-caption（sans 8px 灰）；一律无底板。
+   现代朝（1948 底形参照）：照江山 PRC —— province fill rgba(158,42,43,.11)，仅作定位参照。 */
 function politySvg(polities,tint){
   let h='';
   (polities||[]).forEach(p=>{
-    const col=p.tint||tint;
     /* V14.5 核心修复：域外政权(neighbor)不再画几何（晕圈/填充）。
        中国版(江山时序)与世界版(historical-basemaps)对苏联、蒙古、日本等域外政权**重复绘制**，
        两套数据源边界不重合 → 用户所见的"中国版原有边界与世界版重合产生的不美观双线"。
@@ -939,9 +944,14 @@ function politySvg(polities,tint){
       if(best&&best.length>6){
         const [cx,cy]=ringCenter(best);
         if(lbl(cx,cy,26)){
-          const cn=esc(p.name),sz=fz(10);
-          h+=labelPlaque(cx,cy,cn,parseFloat(sz),'middle',1.2);
-          h+=`<text class="nb-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${sz}">${cn}</text>`;
+          const cn=esc(p.name);
+          /* 江山两级邻境标注：≤3 字政权名（匈奴/月氏/吐蕃…）用 .polity-caption.neighbor
+             大号深褐 serif，部族区域（泰人诸部/通古斯诸部…）用 .neighbor-caption 小号灰 sans */
+          if(p.name&&p.name.length<=3){
+            h+=`<text class="polity-label nb-cap" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(11.9)}">${cn}</text>`;
+          }else{
+            h+=`<text class="nb-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(6.8)}">${cn}</text>`;
+          }
         }
       }
       return;
@@ -950,25 +960,22 @@ function politySvg(polities,tint){
     const _refOnly=!!(_meEra&&_meEra.modern&&p.role==='main');
     /* V16.7：参考江山时序 app.js（_renderPolitiesAndPrefectures）——
        同一政权所有子路径合并为单个 <path>，fill 与 stroke 同色（纯色，不用渐变）。
-       这同时解决两件事：① 同政权不再因渐变/分块出现深浅不一的红；
-       ② 描边与填充同色，子路径之间的接缝被同色描边填掉，不再露底成缝。
-       现代朝底形仅作定位参照，仍用淡纸色 + 虚线。 */
+       这同时解决两件事：① 同政权不再因渐变/分块出现深浅不一；
+       ② 描边与填充同色，子路径之间的接缝被同色描边填掉，不再露底成缝。 */
     let _d='';
     p.paths.forEach(pp=>{const d=smoothPath(pp[0]);if(d)_d+=d;});
     if(!_d)return;
-    /* V16.8：照江山时序 .polity-shape —— 半透明纯色填充让地形透出，
-       fill/stroke 同色消除拼缝；描边比填充略深以勾勒轮廓。
-       V16.8b：现代朝也用正常淡红半透明（不再压成米色），让省界与分区可辨；
-       「疆域未覆盖」由地图水印 + 说明栏明确，不必再靠压制颜色表达。 */
-    /* V16.8c：现代朝 main 政权用朝代朱砂红（era.tint），不用 1948 相位的蓝灰 tint——
-       配「中华人民共和国」标签才协调；省界虚线仍清晰，水印说明底形参照。 */
-    const fill=(_refOnly&&_meEra)?(_meEra.tint||'#c8322b'):col;
-    const op=(p.role==='main'?.34:.26);
-    const dash=_refOnly?` stroke-dasharray="${sw(7)},${sw(5)}"`:'';
+    /* V16.19：现代朝 main 照江山 [data-dynasty="prc"] .province-shape（fill rgba(158,42,43,.11)
+       朱砂极淡 + 参照虚线保留语义）；历史朝一律用数据 tint（江山原色板）。 */
+    const fill=_refOnly?'#9e2a2b':(p.tint||tint);
+    const op=_refOnly?.11:(p.role==='main'?.25:.23);
+    const sop=_refOnly?.5:(p.role==='main'?.62:.58);
+    const swd=_refOnly?sw(1.2):sw(p.role==='main'?1.3:1.15);
+    const dash=_refOnly?` stroke-dasharray="${sw(7)},${sw(5)}"`:(p.role==='protectorate'?` stroke-dasharray="${sw(5)},${sw(3)}"`:'');
     /* V16.9：data-r 必须与地图标注文字一致——现代朝标「中华人民共和国」，
        若仍写原始 p.name（中华民国），鼠标悬停提示会显示「民国」（用户报的 bug）。 */
     const _disp=(_meEra&&_meEra.modern&&p.role==='main')?'中华人民共和国':p.name;
-    h+=`<path class="polity-shape" data-r="${esc(_disp)}" d="${_d}" fill="${fill}" fill-opacity="${op}" stroke="${fill}" stroke-opacity="${p.role==='main'?.72:.52}" stroke-width="${sw(p.role==='main'?1.35:1.1)}" stroke-linejoin="round"${dash}/>`;
+    h+=`<path class="polity-shape" data-r="${esc(_disp)}" d="${_d}" fill="${fill}" fill-opacity="${op}" stroke="${fill}" stroke-opacity="${sop}" stroke-width="${swd}" stroke-linejoin="round"${dash}/>`;
     const best=bigRing(p.paths);
     if(best&&best.length>6){
       const [cx,cy]=ringCenter(best);
@@ -977,9 +984,11 @@ function politySvg(polities,tint){
            现代朝统一标「中华人民共和国」并注明疆域参照，避免史实错配。 */
         const _me=JS.eras[state.era];
         const _raw=(_me&&_me.modern&&p.role==='main')?'中华人民共和国':p.name;
-        const cn=esc(_raw),sz=fz(p.role==='main'?14:(p.role==='rival'?12:10));
-        h+=labelPlaque(cx,cy,cn,parseFloat(sz),'middle',1.2);
-        h+=`<text class="${p.role==='neighbor'?'nb-label':'polity-label'}" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${sz}">${cn}</text>`;
+        const cn=esc(_raw);
+        /* V16.19：字号照江山 .polity-caption（main 19px / rival 15px / protectorate 12px 屏幕值，
+           fz() 换算=值/1.18）；无底板，纸色晕由 CSS+fixTextStroke 提供 */
+        const sz=fz(p.role==='main'?16.1:(p.role==='rival'?12.7:10.2));
+        h+=`<text class="polity-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${sz}">${cn}</text>`;
       }
     }
   });
@@ -992,10 +1001,11 @@ function corridorSvg(era){
     if(c.from>era.to||era.from>c.to)return;
     let base='',over='',col='#6b5a44';
     const dsh=(a,b)=>`stroke-dasharray="${sw(a)},${sw(b)}"`;
-    if(c.kind==='wall'){col='#5a4632';base=`stroke="${col}" stroke-width="${sw(2.6)}"`;over=`stroke="#f4ecd8" stroke-width="${sw(1.3)}" ${dsh(3,7)}`;}
-    else if(c.kind==='canal'){col='#3f6a8f';base=`stroke="${col}" stroke-width="${sw(2.2)}"`;over=`stroke="#f4ecd8" stroke-width="${sw(.9)}" ${dsh(10,5)}`;}
-    else if(c.kind==='sea'){col='#3f6a8f';base=`stroke="${col}" stroke-width="${sw(1.8)}" ${dsh(2,4)}`;}
-    else{col='#a67c1a';base=`stroke="${col}" stroke-width="${sw(2)}" ${dsh(10,5)}`;}
+    /* V16.19：线色照江山 corridor-line/corridor-caption（wall 墨褐、canal #12485c、sea #1d4266） */
+    if(c.kind==='wall'){col='#4a341c';base=`stroke="${col}" stroke-width="${sw(2.6)}"`;over=`stroke="#f4ecd8" stroke-width="${sw(1.3)}" ${dsh(3,7)}`;}
+    else if(c.kind==='canal'){col='#12485c';base=`stroke="${col}" stroke-width="${sw(2.2)}"`;over=`stroke="#f4ecd8" stroke-width="${sw(.9)}" ${dsh(10,5)}`;}
+    else if(c.kind==='sea'){col='#1d4266';base=`stroke="${col}" stroke-width="${sw(1.8)}" ${dsh(2,4)}`;}
+    else{col='#4a341c';base=`stroke="${col}" stroke-width="${sw(2)}" ${dsh(10,5)}`;}
     /* 丝绸之路（陆上3条+海上1条）按用户要求为静态线，不播放蚂蚁流动动画；
        其余通道（运河/郑和航线等）保留流动效果。 */
     const isSilk=/^silk/.test(c.k||'')||c.k==='sea_silk'||/丝绸之路/.test(c.n||'');
@@ -1004,7 +1014,7 @@ function corridorSvg(era){
     const mid=c.segs[0][Math.floor(c.segs[0].length/2)];
     const [mx,my]=proj(mid[0],mid[1]);
     const lblTxt=c.n.replace(/（[^）]*）/g,'');
-    if(state.zoom>=1.6&&lbl(mx,my,28))h+=`<text class="cor-label" x="${mx.toFixed(0)}" y="${(my-4/state.zoom).toFixed(0)}" font-size="${fz(10)}" fill="${col}">${esc(lblTxt)}</text>`;
+    if(state.zoom>=1.6&&lbl(mx,my,28))h+=`<text class="cor-label" x="${mx.toFixed(0)}" y="${(my-4/state.zoom).toFixed(0)}" font-size="${fz(7.5)}" fill="${col}">${esc(lblTxt)}</text>`;
   });
   return h;
 }
@@ -1023,8 +1033,7 @@ function worldSvg(era){
     const silk=/丝绸之路/.test(r.n||'');
     h+=`<path class="wroute${(r.k==='wall'||silk)?'':' flow'}" d="${d}" stroke="${col}" stroke-width="${sw(1.7)}" stroke-dasharray="${sw(dash[0])},${sw(dash[1])}"/>`;
     const [lx,ly]=proj(r.pts[0][0],r.pts[0][1]);
-    if(lbl(lx,ly,22)){h+=labelPlaque(lx,ly-4/state.zoom,esc(r.n),9.5/state.zoom,'start');
-      h+=`<text class="wa-label" x="${lx.toFixed(1)}" y="${(ly-4/state.zoom).toFixed(1)}" font-size="${fz(9.5)}" fill="${col}">${esc(r.n)}</text>`;}
+    if(lbl(lx,ly,22))h+=`<text class="wa-label" x="${lx.toFixed(1)}" y="${(ly-4/state.zoom).toFixed(1)}" font-size="${fz(9.5)}" fill="${col}">${esc(r.n)}</text>`;
   });
   (WLD.anchors||[]).forEach((a,i)=>{
     if(!act.includes(a.e))return;
@@ -1037,8 +1046,7 @@ function worldSvg(era){
       +(major?`<circle class="cap-breath" r="${sw(9)}" fill="none" stroke="#9e2a2b" stroke-width="${sw(.9)}"/>`:'')
       +`<circle r="${sw(5.6)}" fill="rgba(247,241,224,.9)" stroke="#9e2a2b" stroke-width="${sw(1)}"/>`
       +`<polygon class="cap-core" points="0,-${sw(3)} ${sw(3)},0 0,${sw(3)} -${sw(3)},0" fill="#9e2a2b" stroke="#f4ecd8" stroke-width="${sw(.7)}"/></g>`;
-    if(lbl(x,y,30)){h+=labelPlaque(x+6/state.zoom,y+2/state.zoom,esc(a.n),10/state.zoom,'start');
-      h+=`<text class="wa-label" x="${(x+6/state.zoom).toFixed(1)}" y="${(y+2/state.zoom).toFixed(1)}" font-size="${fz(10)}">${esc(a.n)}</text>`;}
+    if(lbl(x,y,30))h+=`<text class="wa-label" x="${(x+6/state.zoom).toFixed(1)}" y="${(y+2/state.zoom).toFixed(1)}" font-size="${fz(10)}">${esc(a.n)}</text>`;
   });
   return h;
 }
@@ -1069,11 +1077,11 @@ function renderMap(keep){
   /* 只用 polities（政权边界互斥不重叠）；regions 行政区划与 polities 重叠，
      若加入会在 evenodd 下偶数次抵消→中国内部错误露出世界政区色块（深紫脏块）。 */
   (shape.polities||[]).filter(p=>p.role!=='neighbor').forEach(addOwn);
-  h+=`<defs><linearGradient id="cSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f0e1"/><stop offset=".52" stop-color="#f0e9d5"/><stop offset="1" stop-color="#e8e0c8"/></linearGradient>
-  <pattern id="cWave" width="48" height="16" patternUnits="userSpaceOnUse"><path d="M0,8 q8,-5 16,0 t16,0 t16,0" fill="none" stroke="#7d97a8" stroke-width=".85" opacity=".085"/></pattern>
-  <linearGradient id="landWash" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="${mixHex(era.tint,'f4ecd8',.62)}" stop-opacity=".5"/><stop offset=".55" stop-color="${era.tint}" stop-opacity=".3"/><stop offset="1" stop-color="${mixHex(era.tint,'6b4a3a',.25)}" stop-opacity=".34"/></linearGradient>
-  <linearGradient id="wLandG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7d9ba"/><stop offset="1" stop-color="#dccd9f"/></linearGradient>
-  <filter id="lblSoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${(1.25/(state.zoom*svgK())).toFixed(3)}"/></filter>
+  /* V16.19 海/陆色照江山 :root：--water-fill #d6e0de（灰绿海）、陆地纸色 #efe8da 系。
+     landWash（整朝 tint 渐变）与 lblSoft（底板 blur）随 labelPlaque 一并弃用。 */
+  h+=`<defs><linearGradient id="cSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dde3e0"/><stop offset=".52" stop-color="#d6e0de"/><stop offset="1" stop-color="#ccd8d4"/></linearGradient>
+  <pattern id="cWave" width="48" height="16" patternUnits="userSpaceOnUse"><path d="M0,8 q8,-5 16,0 t16,0 t16,0" fill="none" stroke="#7d97a8" stroke-width=".85" opacity=".05"/></pattern>
+  <linearGradient id="wLandG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe9db"/><stop offset="1" stop-color="#e4dbc8"/></linearGradient>
   <clipPath id="wclip"><path d="M0,0 H${W} V${H} H0 Z ${_ownPaths}" clip-rule="evenodd"/></clipPath></defs>`;
   /* 底图开启时海面纸色交给 canvas 铺底（否则不透明矩形会盖住地形纹理） */
   h+=`<rect width="${W}" height="${H}" fill="url(#cSea)" fill-opacity="${(isOn('base')&&JS.worldBase)?0:1}"/>`;
@@ -1122,14 +1130,14 @@ function renderMap(keep){
         if(placed.some(q=>Math.abs(q[0]-c[0])<minD&&Math.abs(q[1]-c[1])<minD))return;
         placed.push(c);
         const fz0=fz(11.5);
-        h+=labelPlaque(c[0],c[1],p.cn,fz(11),'middle',1.2);
         h+=`<text class="wshape-label" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="middle" font-size="${fz0}">${esc(p.cn)}</text>`;
       });
     }
   }
   h+=`<rect width="${W}" height="${H}" fill="url(#cWave)"/>`;
-  for(let lng=-180;lng<=180;lng+=20){const x=proj(lng,0)[0];h+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="rgba(122,104,80,.28)" stroke-width="${sw(.42)}" stroke-dasharray="${sw(2)},${sw(7)}"/>`;}
-  for(let lat=-40;lat<=90;lat+=10){const y=proj(0,lat)[1];if(y<0||y>H)continue;h+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="rgba(122,104,80,.28)" stroke-width="${sw(.42)}" stroke-dasharray="${sw(2)},${sw(7)}"/>`;}
+  /* V16.19：经纬网调淡至 .17（江山无经纬网，保留功能但退到纸墨背景层） */
+  for(let lng=-180;lng<=180;lng+=20){const x=proj(lng,0)[0];h+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="rgba(122,104,80,.17)" stroke-width="${sw(.42)}" stroke-dasharray="${sw(2)},${sw(7)}"/>`;}
+  for(let lat=-40;lat<=90;lat+=10){const y=proj(0,lat)[1];if(y<0||y>H)continue;h+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="rgba(122,104,80,.17)" stroke-width="${sw(.42)}" stroke-dasharray="${sw(2)},${sw(7)}"/>`;}
   if(isOn('water'))h+=riverSvg()+lakeSvg(era);
   if(isOn('polities'))h+=politySvg(shape.polities,era.tint);
   if(isOn('regions')){
@@ -1150,30 +1158,31 @@ function renderMap(keep){
       if(!shape._rbD)shape._rbD={i:rbDec(_ri),o:rbDec(_ro)};
       _riD=shape._rbD.i;_roD=shape._rbD.o;
     }
-    /* V16.18：删 k=0.72 收细（用户报「线不清晰、发糊」），恢复江山原值
-       casing 2.85 / interior 1.42(dasharray 7,3) / outer 1.85；
-       outer 层由历史朝灰褐 rgba(132,119,102,.9) 改回与 interior 同色系更亮的中红
-       rgba(178,58,52,.9)（现代 #a43535 不变），对比度恢复。
-       高倍增强：zoom>=5 三层线宽乘 min(1.6, max(1, zoom/5))（32× 时 ×1.6），
-       屏幕上省界不再消失在放大的地形里；低倍保持江山原值。 */
-    const zk=state.zoom>=5?Math.min(1.6,Math.max(1,state.zoom/5)):1;
-    const casing=(era.modern?'rgba(250,244,232,.72)':'rgba(250,245,234,.58)');
-    const interior=(era.modern?'#732b1b':'rgba(104,28,12,.88)');
-    const outer=(era.modern?'#a43535':'rgba(178,58,52,.9)');
-    const rbCasing=(d,w)=>h+=`<path class="region-shape-casing" d="${d}" fill="none" stroke="${casing}" stroke-width="${sw(w*zk)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
-    const rbInterior=(d,w)=>h+=`<path class="region-shape" d="${d}" fill="none" stroke="${interior}" stroke-width="${sw(w*zk)}" stroke-dasharray="${sw(7)},${sw(3)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
-    const rbOuter=(d,w)=>h+=`<path class="region-shape-outer" d="${d}" fill="none" stroke="${outer}" stroke-width="${sw(w*zk)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+    /* V16.19 逐字节校准江山 style.css 三层边界——历史朝用 .province-boundary-* 默认组：
+       casing rgba(250,245,234,.58)/2.1、interior #847766/0.94/dash 5.2 1.8、outer #85796a/0.98
+       （butt/bevel/non-scaling，宽高倍不放大——江山 vector-effect 恒定屏幕宽）；
+       现代朝用 [data-dynasty="prc"] 组：casing rgba(250,244,232,.72)/2.85、
+       interior #732b1b/1.42/dash 7 3、outer #a43535/1.85。V16.18 的 zk 高倍放大系数删除。 */
+    const _prc=!!era.modern;
+    const casing=_prc?'rgba(250,244,232,.72)':'rgba(250,245,234,.58)';
+    const interior=_prc?'#732b1b':'#847766';
+    const outer=_prc?'#a43535':'#85796a';
+    const wC=_prc?2.85:2.1, wI=_prc?1.42:0.94, wO=_prc?1.85:0.98;
+    const dashI=_prc?` stroke-dasharray="${sw(7)},${sw(3)}"`:` stroke-dasharray="${sw(5.2)},${sw(1.8)}"`;
+    const rbCasing=(d,w)=>h+=`<path class="region-shape-casing" d="${d}" fill="none" stroke="${casing}" stroke-width="${sw(w)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+    const rbInterior=(d,w)=>h+=`<path class="region-shape" d="${d}" fill="none" stroke="${interior}" stroke-width="${sw(w)}"${dashI} stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+    const rbOuter=(d,w)=>h+=`<path class="region-shape-outer" d="${d}" fill="none" stroke="${outer}" stroke-width="${sw(w)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
     if(_ri||_ro){
-      rbCasing(_riD+_roD,2.85);
-      rbInterior(_riD,1.42);
-      rbOuter(_roD,1.85);
+      rbCasing(_riD+_roD,wC);
+      rbInterior(_riD,wI);
+      rbOuter(_roD,wO);
     }else{
       /* 回退：无 rbInt/rbOut 相位照旧单层画法（同一条 d 描三层），保证任何相位不空 */
       const _rbd=shape.rb||regionBoundaryPath(shape.regions);
       if(_rbd){
-        rbCasing(_rbd,2.85);
-        rbInterior(_rbd,1.42);
-        rbOuter(_rbd,1.85);
+        rbCasing(_rbd,wC);
+        rbInterior(_rbd,wI);
+        rbOuter(_rbd,wO);
       }
     }
     if(near)(shape.regions||[]).slice(0,16).forEach(r=>{
@@ -1181,9 +1190,13 @@ function renderMap(keep){
       if(best&&best.length>6){
         const [cx,cy]=ringCenter(best);
         /* V16.18：现代朝省名照江山 caption 做法 strip 行政区后缀（app.js _buildModernProvinces）；
-           描边晕已由 fixTextStroke() 屏幕恒定 fz(1.8)，无底板遮挡，fz(11) 不变 */
-        const nm=String(r.name||'').replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/,'')||r.name;
-        if(lbl(cx,cy,24))h+=`<text class="region-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(11)}">${esc(nm)}</text>`;
+           V16.19：历史朝郡名同样 strip（…）类别后缀（江山 region-caption 只标名）；
+           字号照江山 .province-caption 9.2px / .region-caption 9px（屏幕值 ÷1.18），
+           现代用 sans .prov-label、历史用 serif .region-label，均无底板。 */
+        const nm=_prc
+          ?(String(r.name||'').replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/,'')||r.name)
+          :(String(r.name||'').replace(/（[^）]*）/,'')||r.name);
+        if(lbl(cx,cy,24))h+=`<text class="${_prc?'prov-label':'region-label'}" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(7.8)}">${esc(nm)}</text>`;
       }
     });
   }
@@ -1196,16 +1209,23 @@ function renderMap(keep){
   }
   h+=worldSvg(era);
   if(isOn('landmarks')&&JS.landmarks){
-    const KC={range:'#6b5a44',desert:'#9a8768',river:'#3f6a8f',lake:'#3f6a8f',trunk:'#9e2a2b',sea:'#3f6a8f'};
+    /* V16.19：山河标注照江山 hydro-label——水系深蓝墨（trunk rgba(14,68,98,.95)/river
+       rgba(22,78,110,.88)/lake rgba(18,74,106,.92)）、山岭赭墨 rgba(96,70,40,.82)、
+       沙漠同系；字号 trunk 7.6/river 6.4/lake 6.2/range 7.2/desert 9（屏幕值 ÷1.18 取近似），
+       水系斜体、山岭/沙漠宽字距。 */
+    const KC={range:'#604628',desert:'#604624',river:'#164e6e',lake:'#124a6a',trunk:'#0e4462',sea:'#1d4266'};
     const near=state.zoom>=2.4;
     JS.landmarks.forEach(l=>{
       const [x,y]=proj(l.c[0],l.c[1]);
       if(x<10||x>W-10||y<14||y>H-14)return;
       if(!near&&l.k==='trunk')return;
       if(!lbl(x,y,15))return;
-      const seaSt=l.k==='sea'?' font-style="italic" letter-spacing="3"':'';
-      const fs=l.k==='sea'?11:(l.k==='trunk'?11:10);
-      h+=`<text class="landmark" x="${x.toFixed(0)}" y="${y.toFixed(0)}" fill="${KC[l.k]||'#6b5a44'}" font-size="${fz(fs)}"${seaSt} transform="rotate(${l.r||0},${x.toFixed(0)},${y.toFixed(0)})">${esc(l.n)}</text>`;
+      const fs=l.k==='sea'?7.8:(l.k==='trunk'?6.5:(l.k==='desert'?7.6:(l.k==='range'?6.1:5.4)));
+      const st=l.k==='sea'?' font-style="italic" letter-spacing="3"'
+        :(l.k==='river'||l.k==='trunk')?' font-style="italic" letter-spacing=".9"'
+        :l.k==='range'?' letter-spacing="3.2"'
+        :l.k==='desert'?' letter-spacing="6.5"':'';
+      h+=`<text class="landmark" x="${x.toFixed(0)}" y="${y.toFixed(0)}" fill="${KC[l.k]||'#604628'}" font-size="${fz(fs)}"${st} transform="rotate(${l.r||0},${x.toFixed(0)},${y.toFixed(0)})">${esc(l.n)}</text>`;
     });
   }
   if(isOn('sites')&&JS.settlements){
@@ -1227,10 +1247,10 @@ function renderMap(keep){
         h+=`<circle class="site-dot" data-site="${esc(name)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sw(3.6)}" fill="#9e2a2b" stroke="#f4ecd8" stroke-width="${sw(1.2)}"/>`;
       }
       if(s.capital){
-        /* 城名底板与文字整体可点（借江山时序：点城名=打开沿革） */
+        /* V16.19：城名去底板（江山 .settlement-node.is-capital .name：serif 700 9.8px #72190b
+           晕 2.5px）；文字整体仍可点（江山"点城名=打开沿革"） */
         h+=`<g class="site-tag" data-site="${esc(name)}" style="cursor:pointer">`
-          +labelPlaque(x+7/state.zoom,y+3/state.zoom,esc(name),11/state.zoom,'start')
-          +`<text class="site-label" x="${(x+7/state.zoom).toFixed(1)}" y="${(y+3/state.zoom).toFixed(1)}" font-size="${fz(11)}">${esc(name)}</text></g>`;
+          +`<text class="site-label" x="${(x+7/state.zoom).toFixed(1)}" y="${(y+3/state.zoom).toFixed(1)}" font-size="${fz(8.3)}">${esc(name)}</text></g>`;
       }
     }
   }
@@ -1266,7 +1286,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.18</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.19</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -1445,7 +1465,7 @@ function drawBase(){
   if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;}
   ctx.clearRect(0,0,cw,ch);
   if(!_baseImg||!isOn('base'))return;
-  ctx.fillStyle='#f2ebd8';ctx.fillRect(0,0,cw,ch);   /* 底图上下留白处的海面纸色 */
+  ctx.fillStyle='#d6e0de';ctx.fillRect(0,0,cw,ch);   /* V16.19：海面照江山 --water-fill #d6e0de（灰绿） */
   const k=r.width/1520,z=state.zoom,Cx=r.width/2,Cy=r.height/2;
   /* 屏幕 X = C + pan*k + z*(q*k - C)，反解视口左上角 viewBox 坐标 q */
   const wx0=(Cx-(Cx+state.pan.x*k)/z)/k;
@@ -1479,8 +1499,12 @@ function drawBase(){
       const edw=(ix1-ix0)/CN.w*ciw,edh=(iy1-iy0)/CN.h*cih;
       const edx=(ix0-wx0)/sw*cw,edy=(iy0-wy0)/sh*ch;
       const edW=(ix1-ix0)/sw*cw,edH=(iy1-iy0)/sh*ch;
-      ctx.globalAlpha=.94;   /* V16.1：略提不透明度，32× 下山脊/沟壑对比更清楚 */
+      /* V16.19：DEM 饱和度/亮度向江山 terrain_relief（低饱和米色浮雕）靠拢：
+         filter 降饱和提亮 + alpha .9 让底层宣纸透出，观感对齐截图对比，不改数据 */
+      ctx.globalAlpha=.9;
+      ctx.filter='saturate(.72) brightness(1.05)';
       ctx.drawImage(_cnImg,esx,esy,edw,edh,edx,edy,edW,edH);
+      ctx.filter='none';
     }
   }
   ctx.globalAlpha=1;
@@ -1510,9 +1534,23 @@ function applyView(fast){
 }
 /* V16.14：把屏幕恒定描边修正独立出来，任何非快速视图变更（renderMap 重建、centerOn 定位、
    resetView、zoomAt 慢路径）都必须执行。旧版把它塞在 finishView 的 guard 里，
-   guard 为 false 时直接 return → centerOn/程序调用后高倍出现白色星芒（真 bug）。 */
+   guard 为 false 时直接 return → centerOn/程序调用后高倍出现白色星芒（真 bug）。
+   V16.19：晕宽按江山各 caption 原值分级（屏幕 px）——polity 3.1 / nb-cap 2.8 / region 2.3 /
+   province 2.1 / site 2.5 / neighbor 1.8 / 其余 2；fz() 换算保持放大后恒定。 */
 function fixTextStroke(){
-  _mapTexts.forEach(t=>t.style.strokeWidth=fz(1.8)+'px');
+  _mapTexts.forEach(t=>{
+    const cl=t.getAttribute('class')||'';
+    let w=2;
+    if(cl.indexOf('polity-label')>=0)w=cl.indexOf('nb-cap')>=0?2.8:3.1;
+    else if(cl.indexOf('prov-label')>=0)w=2.1;
+    else if(cl.indexOf('region-label')>=0)w=2.3;
+    else if(cl.indexOf('site-label')>=0)w=2.5;
+    else if(cl.indexOf('nb-label')>=0)w=1.8;
+    else if(cl.indexOf('cor-label')>=0)w=2.2;
+    else if(cl.indexOf('wshape-label')>=0)w=2.2;
+    else if(cl.indexOf('wa-label')>=0)w=2.2;
+    t.style.strokeWidth=fz(w)+'px';
+  });
 }
 function finishView(){
   const need=_viewPendingFull||_viewRAF;
@@ -2230,12 +2268,13 @@ function worldPolitiesMorph(y){
   WPM_CACHE.set(ck,res);
   return res;
 }
-/* 矢量陆地（Natural Earth）：宣纸填色 + 墨晕双描边海岸——与中国图海岸技法一致，恒显 */
+/* 矢量陆地（Natural Earth）：V16.19 改江山纸色系（近 #efe8da/--province-fill），填色减淡
+   让 canvas 地形浮雕主导（江山 #terrain-relief-layer opacity .62 的观感）；墨晕双描边海岸保留 */
 function wlandSvg(){
   let h='';
-  WLD.land.forEach(r=>{h+=`<path d="${smoothPath(r)}" fill="url(#wLandG)" fill-opacity=".7"/>`;});
-  WLD.land.forEach(r=>{h+=`<path d="${smoothPath(r)}" fill="none" stroke="rgba(122,104,80,.25)" stroke-width="${sw(2.6)}" stroke-linejoin="round"/>`;});
-  WLD.land.forEach(r=>{h+=`<path d="${smoothPath(r)}" fill="none" stroke="#93835e" stroke-width="${sw(.85)}" stroke-linejoin="round"/>`;});
+  WLD.land.forEach(r=>{h+=`<path d="${smoothPath(r)}" fill="url(#wLandG)" fill-opacity=".55"/>`;});
+  WLD.land.forEach(r=>{h+=`<path d="${smoothPath(r)}" fill="none" stroke="rgba(122,104,80,.22)" stroke-width="${sw(2.6)}" stroke-linejoin="round"/>`;});
+  WLD.land.forEach(r=>{h+=`<path d="${smoothPath(r)}" fill="none" stroke="#8d8272" stroke-width="${sw(.85)}" stroke-linejoin="round"/>`;});
   return h;
 }
 function showAnchor(i){
@@ -2917,7 +2956,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='fd08b72490';
+  const DATA_VER='3640e15564';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
