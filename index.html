@@ -872,6 +872,19 @@ function regionBoundaryPath(regions){
   _regBoundaryCache={key:regions,d};
   return d;
 }
+/* V16.18：rbInt/rbOut 路径串为构建期无损 delta 编码（M 绝对 .1f；d±dx*10±dy*10 为
+   0.1 单位整数增量，每个数带显式 +/- 号）。解码还原为绝对 M/L 路径，坐标零损失；
+   按相位对象缓存，renderMap 重复调用零开销。 */
+function rbDec(s){
+  if(!s)return '';
+  let x=0,y=0,o='',m;
+  const re=/M(-?[\d.]+) (-?[\d.]+)|d([+-]\d+)([+-]\d+)/g;
+  while((m=re.exec(s))){
+    if(m[1]!=null){x=+m[1];y=+m[2];o+='M'+m[1]+' '+m[2];}
+    else{x+=(+m[3])/10;y+=(+m[4])/10;o+='L'+x.toFixed(1)+' '+y.toFixed(1);}
+  }
+  return o;
+}
 /* V15.7：朝代主色 ↔ 纸色/深褐混合，给疆域一层柔和明暗过渡（避免大块死色） */
 function mixHex(hex,to,t){
   const a=parseInt(String(hex||'#9e2a2b').replace('#',''),16)||0;
@@ -1123,30 +1136,54 @@ function renderMap(keep){
     const near=state.zoom>=2.4;
     /* V16.8：照搬江山时序 .region-shape-casing + .region-shape ——
        行政区不再各自填色（那会让同政权深浅不一、且盖住地形），改为只画「共享边界线」：
-       底层浅纸色粗线（casing）衬托 + 上层深色虚线，分区清晰又美观，且地形透出。
-       边界路径由 regionBoundaryPath() 按江山时序算法去重生成（共享边只画一次）。 */
-    /* V16.9：优先用构建时从「未抽稀原始数据」预算的边界（shape.rb），
-       忠实江山时序行政区划；抽稀后的坐标无法逐点匹配共享边，运行时算法会漏掉大量省界。 */
-    const _rbd=shape.rb||regionBoundaryPath(shape.regions);
-    if(_rbd){
-      /* V16.10：完全照搬江山时序 css/style.css 的三层省界（.province-boundary-*）：
-         ① casing 浅纸色底衬 2.85px ② interior 深红虚线 1.42px dasharray 7 3
-         ③ outer 中红实线 1.85px 无虚线 —— 实线保证视觉上「完全连上」，
-         虚线叠在上面增加层次，不再是「一段红一段白」的断裂感。
-         用户反馈线太粗：整体按江山原值再乘 0.72 收细。 */
-      const k=.72;
-      const casing=(era.modern?'rgba(250,244,232,.72)':'rgba(250,245,234,.58)');
-      const interior=(era.modern?'#732b1b':'rgba(104,28,12,.88)');
-      const outer=(era.modern?'#a43535':'rgba(132,119,102,.9)');
-      h+=`<path class="region-shape-casing" d="${_rbd}" fill="none" stroke="${casing}" stroke-width="${sw(2.85*k)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
-      h+=`<path class="region-shape-outer" d="${_rbd}" fill="none" stroke="${outer}" stroke-width="${sw(1.85*k)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
-      h+=`<path class="region-shape" d="${_rbd}" fill="none" stroke="${interior}" stroke-width="${sw(1.42*k)}" stroke-dasharray="${sw(7)},${sw(3)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+       底层浅纸色粗线（casing）衬托 + 上层深色虚线，分区清晰又美观，且地形透出。 */
+    /* V16.18：江山时序省界分两条路径数据——interior（省际内部边）+ outer（贴国界/海岸
+       的边缘边，app.js _buildProvinceBoundaryPaths tiles.push({interior,outer,combined})，
+       渲染顺序 casing→interior→outer）。此前只有一条 rb（贴界边被 nearPolityBorder
+       丢弃）→ 省界永远接不到国界/海岸线。现构建期 _precompute_rb.py 产出 rbInt/rbOut：
+       ① casing 画 rbInt+rbOut 拼接 ② interior 画 rbInt（深红虚线）③ outer 画 rbOut
+       （中红实线）。rbInt/rbOut 缺失时回退旧 shape.rb || regionBoundaryPath()。 */
+    const _ri=shape.rbInt||'', _ro=shape.rbOut||'';
+    /* V16.18：delta 串解码（按相位缓存） */
+    let _riD='',_roD='';
+    if(_ri||_ro){
+      if(!shape._rbD)shape._rbD={i:rbDec(_ri),o:rbDec(_ro)};
+      _riD=shape._rbD.i;_roD=shape._rbD.o;
+    }
+    /* V16.18：删 k=0.72 收细（用户报「线不清晰、发糊」），恢复江山原值
+       casing 2.85 / interior 1.42(dasharray 7,3) / outer 1.85；
+       outer 层由历史朝灰褐 rgba(132,119,102,.9) 改回与 interior 同色系更亮的中红
+       rgba(178,58,52,.9)（现代 #a43535 不变），对比度恢复。
+       高倍增强：zoom>=5 三层线宽乘 min(1.6, max(1, zoom/5))（32× 时 ×1.6），
+       屏幕上省界不再消失在放大的地形里；低倍保持江山原值。 */
+    const zk=state.zoom>=5?Math.min(1.6,Math.max(1,state.zoom/5)):1;
+    const casing=(era.modern?'rgba(250,244,232,.72)':'rgba(250,245,234,.58)');
+    const interior=(era.modern?'#732b1b':'rgba(104,28,12,.88)');
+    const outer=(era.modern?'#a43535':'rgba(178,58,52,.9)');
+    const rbCasing=(d,w)=>h+=`<path class="region-shape-casing" d="${d}" fill="none" stroke="${casing}" stroke-width="${sw(w*zk)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+    const rbInterior=(d,w)=>h+=`<path class="region-shape" d="${d}" fill="none" stroke="${interior}" stroke-width="${sw(w*zk)}" stroke-dasharray="${sw(7)},${sw(3)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+    const rbOuter=(d,w)=>h+=`<path class="region-shape-outer" d="${d}" fill="none" stroke="${outer}" stroke-width="${sw(w*zk)}" stroke-linecap="butt" stroke-linejoin="bevel" pointer-events="none"/>`;
+    if(_ri||_ro){
+      rbCasing(_riD+_roD,2.85);
+      rbInterior(_riD,1.42);
+      rbOuter(_roD,1.85);
+    }else{
+      /* 回退：无 rbInt/rbOut 相位照旧单层画法（同一条 d 描三层），保证任何相位不空 */
+      const _rbd=shape.rb||regionBoundaryPath(shape.regions);
+      if(_rbd){
+        rbCasing(_rbd,2.85);
+        rbInterior(_rbd,1.42);
+        rbOuter(_rbd,1.85);
+      }
     }
     if(near)(shape.regions||[]).slice(0,16).forEach(r=>{
       const best=bigRing(r.paths);
       if(best&&best.length>6){
         const [cx,cy]=ringCenter(best);
-        if(lbl(cx,cy,24))h+=`<text class="region-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(11)}">${esc(r.name)}</text>`;
+        /* V16.18：现代朝省名照江山 caption 做法 strip 行政区后缀（app.js _buildModernProvinces）；
+           描边晕已由 fixTextStroke() 屏幕恒定 fz(1.8)，无底板遮挡，fz(11) 不变 */
+        const nm=String(r.name||'').replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/,'')||r.name;
+        if(lbl(cx,cy,24))h+=`<text class="region-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" font-size="${fz(11)}">${esc(nm)}</text>`;
       }
     });
   }
@@ -1229,7 +1266,7 @@ function renderMap(keep){
   const vx=-state.pan.x/state.zoom, vy=-state.pan.y/state.zoom, isz=1/state.zoom;
   h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+64*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".85"><circle r="17" fill="#f4ecd8" fill-opacity=".8" stroke="#a2906e" stroke-width="1"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#9e2a2b"/><path d="M0,-13 L3.6,0 L0,13 L-3.6,0 Z" fill="#6b5a44" opacity=".4" transform="rotate(180)"/><circle r="1.8" fill="#f4ecd8"/><text y="31" text-anchor="middle" font-size="11" fill="#6b5a44">北</text></g>`;
   /* 版本标识：帮助用户确认加载的是最新版（避免浏览器缓存看到旧固定矩形镂空）。 */
-  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.17</text></g>`;
+  h+=`<g transform="translate(${(vx+W*isz-46*isz).toFixed(1)},${(vy+108*isz).toFixed(1)}) scale(${isz.toFixed(3)})" opacity=".7" pointer-events="none"><text text-anchor="middle" font-size="10" fill="#9e2a2b" font-family="Songti SC,SimSun,serif">Demo 1 · V16.18</text></g>`;
   const sealN=era.name||'';
   if(sealN){
     const swd=Math.max(2,sealN.length)*13+16;
@@ -2880,7 +2917,7 @@ init();
 (function loadGeo(){
   const box=document.querySelector('.mapbox');
   if(!box)return;
-  const DATA_VER='57a9d8ffbc';
+  const DATA_VER='fd08b72490';
   /* ★ 顺序至关重要：国内 GitHub Pages 只有 ~45KB/s，必须放最后当保底；
      快源(gcore CDN)放第一位，否则串行会先卡死在慢源上（用户报加载不出的根因）。 */
   const BASES=[
