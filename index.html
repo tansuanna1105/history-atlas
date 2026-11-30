@@ -676,7 +676,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_fd962e9d6e.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_9e5d7e59c2.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -788,22 +788,23 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 世界底图据 Natural Earth（公有领域） · 疆域为历史示意，非精确国界 · 知识点整理自全部历史资料</footer>
 </div>
 
-<script defer src="app_ed3af23de3.js" id="atlasApp"></script>
 <script>
-/* V16.20 app.js 双源竞速（瓶颈1b）：Pages(defer 脚本) 与 jsDelivr 三镜像 fetch 并行赛跑，
-   先到先执行、败者 abort/移除（fetch signal / defer 元素移除，杜绝双重执行）。
+/* V16.20 app.js 双源竞速（瓶颈1b）：本地 Pages 与 jsDelivr 三镜像 fetch 并行赛跑，
+   先到先执行、败者 abort（AbortController）。★全部候选走 fetch 级竞速、exec() 为唯一
+   执行点（execTried/won/READY 三重闸），从结构上杜绝双重执行——不用 <script defer> 元素：
+   SW 缓存全命中的快路径下，已取完入列的 defer 脚本无法用 removeChild 拦截，会与 fetch
+   胜者双重执行（线上实测出过 `JS has already been declared` 解析期错误，无害但污染验收）。
    文件名含内容哈希 → jsDelivr 按路径缓存，哈希名天然防旧版（勿改回 ?v=）。
-   Pages defer 网络层失败改 fetch 重试一次（exec 前复查就绪标志，仍无双重执行）；
-   全源 20s 未就绪给出重试提示。数据分片竞速在 app.js 内部，另有独立重试 UI。 */
+   本地 Pages 竞速集合恒在（防死守则），8s 未胜出自动重试一次；全源 20s 未就绪出重试提示。
+   数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var el=document.getElementById('atlasApp');
- var won=false,execTried=false,tick=0;
+ var BASE='app_d4b1eccd7b.js';
+ var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
    if(won)return;won=true;
    if(ctrl)ctrl.abort();
-   if(el&&el.parentNode)el.parentNode.removeChild(el);
  };
  var exec=function(code){
    if(execTried||won||window[READY])return;
@@ -811,6 +812,25 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    var s=document.createElement('script');s.textContent=code;
    (document.body||document.head).appendChild(s);
  };
+ var fetchOne=function(u){
+   var opt={cache:'force-cache',fetchpriority:'high'};
+   if(ctrl)opt.signal=ctrl.signal;
+   return fetch(u,opt).then(function(r){
+     if(!r.ok)throw new Error('HTTP '+r.status);
+     return r.text();
+   }).then(function(t){if(t&&t.length>100000)exec(t);});
+ };
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_d4b1eccd7b.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_d4b1eccd7b.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_d4b1eccd7b.js',
+  BASE
+ ].forEach(function(u){fetchOne(u).catch(function(){});});
+ /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
+ setTimeout(function(){
+   if(won||window[READY]||retired)return;
+   retired=true;
+   fetchOne(BASE).catch(function(){});
+ },8000);
  var poll=setInterval(function(){
    if(window[READY]){clearInterval(poll);giveUp();return;}
    if(++tick>333){
@@ -823,26 +843,6 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      }
    }
  },60);
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_ed3af23de3.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_ed3af23de3.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_ed3af23de3.js'
- ].forEach(function(u){
-   var opt={cache:'force-cache',fetchpriority:'high'};
-   if(ctrl)opt.signal=ctrl.signal;
-   fetch(u,opt).then(function(r){
-     if(!r.ok)throw new Error('HTTP '+r.status);
-     return r.text();
-   }).then(function(t){if(t&&t.length>100000)exec(t);}).catch(function(){});
- });
- if(el)el.onerror=function(){
-   if(won||window[READY])return;
-   el.onerror=null;
-   var opt={cache:'force-cache'};
-   fetch(el.getAttribute('src'),opt).then(function(r){
-     if(!r.ok)throw new Error('HTTP '+r.status);
-     return r.text();
-   }).then(function(t){if(t&&t.length>100000)exec(t);}).catch(function(){});
- };
 })();
 </script>
 <!--DL_MODAL_START-->

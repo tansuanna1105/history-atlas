@@ -11,7 +11,7 @@
    直取网络（等效 no-cache——GitHub Pages 无法自定义响应头，此为标准替代做法）。
    预缓存清单末项为构建占位符（外置应用脚本 app_<哈希>.js），_build_web.py 注入实际文件名。 */
 const CACHE = 'atlas-pwa-v16.20';
-const PRECACHE = ['./', './index.html', './manifest.webmanifest', './pwa-192.png', './pwa-512.png', './app_ed3af23de3.js'];
+const PRECACHE = ['./', './index.html', './manifest.webmanifest', './pwa-192.png', './pwa-512.png', './app_d4b1eccd7b.js'];
 
 const cacheable = r => !!r && (r.ok || r.type === 'opaque');
 
