@@ -271,8 +271,9 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .xlink{display:inline-block;padding:3px 10px;margin:2px;border:1px solid var(--jade);border-radius:3px;color:var(--jade);cursor:pointer;background:rgba(63,122,107,.08);font-size:12px}
 .xlink:hover{background:rgba(63,122,107,.2);transform:translateY(-1px)}
 @keyframes ants{to{stroke-dashoffset:-60}}
-.wroute.flow{animation:ants 1.15s linear infinite}
-.cor-flow{animation:ants 1.3s linear infinite}
+/* V16.23：流动线减速——用户反馈太快。1.15s→2.4s、1.3s→2.8s（约慢一半），虚线流动更从容。 */
+.wroute.flow{animation:ants 2.4s linear infinite}
+.cor-flow{animation:ants 2.8s linear infinite}
 .river-path{fill:none;stroke:var(--azure);opacity:.62;stroke-linecap:round}
 .lake-poly{fill:#5f87ab;fill-opacity:.3;stroke:#48708f;pointer-events:none}
 /* V16.19：山河/通道/世界锚点标注去底板化，描边晕照江山 hydro/corridor caption（宽度走 fixTextStroke） */
@@ -676,7 +677,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_4cbc46f0d5.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_4e9c1cb8c1.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -799,7 +800,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var BASE='app_0e774c7c07.js';
+ var BASE='app_60b9fa4d00.js';
  var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
@@ -820,9 +821,9 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      return r.text();
    }).then(function(t){if(t&&t.length>100000)exec(t);});
  };
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_0e774c7c07.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_0e774c7c07.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_0e774c7c07.js',
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_60b9fa4d00.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_60b9fa4d00.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_60b9fa4d00.js',
   BASE
  ].forEach(function(u){fetchOne(u).catch(function(){});});
  /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
