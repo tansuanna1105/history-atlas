@@ -700,7 +700,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_75efd1e2dc.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_3bad8e9431.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -824,7 +824,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var BASE='app_e4823c8f13.js';
+ var BASE='app_b45ab42fd7.js';
  var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
@@ -845,9 +845,9 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      return r.text();
    }).then(function(t){if(t&&t.length>100000)exec(t);});
  };
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_e4823c8f13.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_e4823c8f13.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_e4823c8f13.js',
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_b45ab42fd7.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_b45ab42fd7.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_b45ab42fd7.js',
   BASE
  ].forEach(function(u){fetchOne(u).catch(function(){});});
  /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
@@ -933,11 +933,38 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 (function(){
  if(!('serviceWorker' in navigator))return;
  if(location.protocol!=='https:'&&location.hostname!=='127.0.0.1'&&location.hostname!=='localhost')return;
+ /* V16.36 根治「偶发方块错乱、刷新后消失」：旧版只有 register，没有处理 SW 更新接管。
+    部署新版后旧 SW 仍控制页面、页面继续跑旧 JS，新资源却已就位 → 代码/资源版本错配，
+    出现偶发渲染异常（矩形块/错位），用户手动刷新才对齐。标准修法：监听 controllerchange，
+    新 SW 真正接管后自动 reload 一次。用 sessionStorage 标记区分「首次安装」与「更新接管」，
+    首次安装不刷新（无意义），更新接管才刷新，且带防循环标记杜绝无限 reload。 */
+ var UPDATING='ht_pwa_updating';
+ var hasController=!!navigator.serviceWorker.controller;   // 页面加载时是否已被旧 SW 控制
  var reg=function(){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
-   .then(function(r){console.log('[pwa] sw active, scope=',r.scope);})
+   .then(function(r){
+     console.log('[pwa] sw active, scope=',r.scope);
+     // 若页面已被旧 SW 控制，且检测到新 SW 已 install 等待，则标记更新
+     if(hasController&&r.installing){
+       r.installing.addEventListener('statechange',function(){
+         if(this.state==='installed'){
+           try{sessionStorage.setItem(UPDATING,'1');}catch(e){}
+         }
+       });
+     }
+   })
    .catch(function(e){console.warn('[pwa] sw register fail',e);});
  };
+ // 新 SW 通过 skipWaiting+clients.claim 接管时触发；仅更新场景刷新，防循环
+ navigator.serviceWorker.addEventListener('controllerchange',function(){
+   var flag=null;
+   try{flag=sessionStorage.getItem(UPDATING);}catch(e){}
+   if(flag==='1'){
+     try{sessionStorage.removeItem(UPDATING);}catch(e){}
+     console.log('[pwa] 新版本已接管，自动刷新以对齐代码与资源');
+     location.reload();
+   }
+ });
  if(document.readyState==='complete')reg();else addEventListener('load',reg);
 })();
 </script>
