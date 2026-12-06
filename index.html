@@ -175,6 +175,9 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .mapnote .dm{display:none}
 /* ===== V16.11：照江山时序 is-camera-moving 性能模式 =====
    拖动/缩放中禁用所有动画与过渡、隐藏脉冲圈与省界底衬，避免每帧布局/合成开销。 */
+/* V16.11：照江山时序 is-camera-moving 性能模式。用 `*` 覆盖 #map 全部节点禁用动画/过渡。
+   注：V16.31 曾改为逐类列举以减少样式重算，真机多轮实测对高倍(16×/32×)尖峰无改善
+   （尖峰主因是 SVG 矢量层在数万像素尺度的栅格化，非样式重算），故回退到此版。 */
 #map.is-camera-moving *,
 #map.is-camera-moving{animation:none!important;transition:none!important}
 #map.is-camera-moving .cap-breath,
@@ -697,7 +700,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_b827e69c77.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_9f8c4a7fa1.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -821,7 +824,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var BASE='app_83b4635594.js';
+ var BASE='app_2e45416e0b.js';
  var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
@@ -842,9 +845,9 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      return r.text();
    }).then(function(t){if(t&&t.length>100000)exec(t);});
  };
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_83b4635594.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_83b4635594.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_83b4635594.js',
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_2e45416e0b.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_2e45416e0b.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_2e45416e0b.js',
   BASE
  ].forEach(function(u){fetchOne(u).catch(function(){});});
  /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
