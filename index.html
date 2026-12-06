@@ -100,6 +100,18 @@ h1 .demo{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px
 .tbtn.dl{color:var(--cinnabar);border-color:var(--cinnabar)}
 .dl-mask{position:fixed;inset:0;z-index:200;background:rgba(59,45,32,.42);display:flex;align-items:center;justify-content:center;padding:20px}
 .dl-mask[hidden]{display:none}
+/* V16.29 全屏看地图：手机竖屏地图仅 340×188，全屏后铺满视口（横屏自动适配）。
+   直接给 .mapbox 加 class，不移动 DOM（保护事件绑定/transform 状态）。
+   ⚠️ 不改 svg 的 CSS 宽度——svgK=clientWidth/1520 依赖它；放大靠 JS 调 state.zoom，坐标才不会错位。 */
+.mapbox.fs{position:fixed;inset:0;z-index:190;margin:0;border:0;border-radius:0;box-shadow:none;
+ width:100vw;height:100vh;height:100dvh;background:var(--paper);overflow:hidden}
+.mapbox.fs #map{width:100%;height:100%}
+.mapbox.fs #map svg{display:block;width:100%;height:auto}
+.mapbox.fs #baseCanvas{position:absolute;inset:0;width:100%;height:100%}
+.fs-exit{position:fixed;right:12px;top:12px;z-index:200;background:rgba(250,244,228,.96);
+ border:1px solid var(--line);border-radius:5px;padding:8px 14px;font-size:13px;cursor:pointer;
+ color:var(--cinnabar);font-family:inherit;box-shadow:0 3px 12px rgba(60,40,20,.2)}
+.mapbox.fs .mapctrl{max-width:calc(100% - 100px)}
 .dl-box{position:relative;background:#fdf8ec;border:1px solid var(--line);border-top:3px solid var(--cinnabar);
  border-radius:8px;padding:22px 26px;max-width:470px;width:100%;box-shadow:0 12px 40px rgba(60,40,20,.28)}
 .dl-box h3{margin:0 0 10px;font-size:18px;color:var(--cinnabar);font-weight:800;letter-spacing:1px}
@@ -681,7 +693,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_84cb6ba2b7.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_9224195ce5.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -698,6 +710,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
   <button class="tbtn" id="zoomOut">－ 缩小</button>
   <button class="tbtn" id="resetView">复位·中国</button>
   <button class="tbtn" id="globeView">🌐 全球</button>
+  <button class="tbtn" id="fullscreenBtn" title="全屏看地图（横屏更清楚，Esc 退出）">⛶ 全屏</button>
   <span class="zoom-badge" id="zoomBadge" title="当前地图放大倍率">1.0×</span>
   <!--DL_BTN_START--><button class="tbtn dl" id="dlOpen" title="下载离线版，断网也能用">↓ 离线版</button><!--DL_BTN_END-->
 </div>
@@ -804,7 +817,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var BASE='app_1e38b1e108.js';
+ var BASE='app_cfe2f461c1.js';
  var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
@@ -825,9 +838,9 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      return r.text();
    }).then(function(t){if(t&&t.length>100000)exec(t);});
  };
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1e38b1e108.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1e38b1e108.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1e38b1e108.js',
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_cfe2f461c1.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_cfe2f461c1.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_cfe2f461c1.js',
   BASE
  ].forEach(function(u){fetchOne(u).catch(function(){});});
  /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
