@@ -228,6 +228,15 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .scalebar{position:absolute;right:9px;bottom:36px;z-index:10;text-align:center;pointer-events:none}
 .scalebar .sb-line{height:5px;border-left:1px solid var(--ink2);border-right:1px solid var(--ink2);border-bottom:1.5px solid var(--ink2);width:110px;margin:0 auto}
 .scalebar .sb-txt{font-size:9.5px;color:var(--ink2);margin-top:2px;letter-spacing:.5px}
+/* V16.38：地图右上角悬浮倍率角标——缩放时一眼可见当前放大倍数 */
+.map-zoom-badge{position:absolute;right:9px;top:9px;z-index:11;pointer-events:none;
+  display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:5px;
+  background:rgba(255,253,247,.92);border:1px solid rgba(158,42,43,.32);
+  box-shadow:0 2px 8px rgba(80,60,30,.12);color:var(--cinnabar);
+  font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.3px;
+  transition:transform .18s,background .18s}
+.map-zoom-badge.pulse{transform:scale(1.16);background:rgba(158,42,43,.14)}
+.map-zoom-badge .mzb-ico{font-size:12px;opacity:.8}
 .site-card{position:absolute;top:42px;right:9px;z-index:12;width:282px;max-height:64%;overflow:auto;background:rgba(255,252,244,.97);border:1px solid var(--line);border-left:3px solid var(--cinnabar);border-radius:4px;box-shadow:0 8px 22px rgba(90,60,30,.22);padding:12px 14px;display:none}
 .site-card.show{display:block}
 .site-card h4{margin:0 0 5px;font-size:17px;color:var(--cinnabar)}
@@ -700,7 +709,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_35895071fe.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_c96adee0c2.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -763,6 +772,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
       <!-- V16.0：知识→地图联动信息卡：显示知识点的地点、时期与出处 -->
       <div id="linkCard" class="link-card"></div>
       <div id="scalebar" class="scalebar"><div class="sb-line"></div><div class="sb-txt">—</div></div>
+      <div class="map-zoom-badge" id="mapZoomBadge" title="当前地图放大倍率"><span class="mzb-ico">⌕</span><span id="mapZoomVal">1.0×</span></div>
       <div class="mapnote"><span class="dn">拖拽平移 · 滚轮/双指缩放 · 点城池/大事图钉 · 通道随朝代显隐 · 点知识卡标题可联动定位</span><span class="dm">拖拽平移 · 双指缩放 · 点城池查沿革 · 知识卡标题可联动定位</span></div>
     </div>
     <aside class="info" id="eraInfo"></aside>
@@ -824,7 +834,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var BASE='app_4632af96fb.js';
+ var BASE='app_d0a7744b49.js';
  var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
@@ -845,9 +855,9 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      return r.text();
    }).then(function(t){if(t&&t.length>100000)exec(t);});
  };
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_4632af96fb.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_4632af96fb.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_4632af96fb.js',
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_d0a7744b49.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_d0a7744b49.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_d0a7744b49.js',
   BASE
  ].forEach(function(u){fetchOne(u).catch(function(){});});
  /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
