@@ -10,8 +10,8 @@
    sw.js 自身：不拦截、不缓存；注册端 updateViaCache:'none' 使更新检查绕过 HTTP 缓存
    直取网络（等效 no-cache——GitHub Pages 无法自定义响应头，此为标准替代做法）。
    预缓存清单末项为构建占位符（外置应用脚本 app_<哈希>.js），_build_web.py 注入实际文件名。 */
-const CACHE = 'atlas-pwa-v16.33';
-const PRECACHE = ['./', './index.html', './manifest.webmanifest', './pwa-192.png', './pwa-512.png', './app_af2b6f20c9.js'];
+const CACHE = 'atlas-pwa-v16.34';
+const PRECACHE = ['./', './index.html', './manifest.webmanifest', './pwa-192.png', './pwa-512.png', './app_76cbf9a53d.js'];
 
 const cacheable = r => !!r && (r.ok || r.type === 'opaque');
 
