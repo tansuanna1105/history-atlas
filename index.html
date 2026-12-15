@@ -536,6 +536,17 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 /* 知识点 */
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .fbar-label{font-size:11px;color:var(--dim);margin:2px 0 5px;letter-spacing:1px}
+/* V16.47 视图切换器 */
+.kviewbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;
+  background:rgba(158,42,43,.035);border:1px solid rgba(158,42,43,.18);border-radius:5px}
+.kviewbar .fbar-label{margin:0}
+.viewswitch{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:rgba(255,253,247,.9)}
+.viewswitch button{border:0;border-right:1px solid var(--line);background:none;color:var(--ink2);
+  font-family:inherit;font-size:12px;padding:6px 14px;cursor:pointer;transition:.16s;font-weight:600}
+.viewswitch button:last-child{border-right:0}
+.viewswitch button:hover{background:rgba(158,42,43,.07);color:var(--cinnabar)}
+.viewswitch button.on{background:var(--cinnabar);color:#f4ecd8}
+.kviewhint{font-size:10.5px;color:var(--dim);margin-left:auto;font-style:italic}
 .filters.bookfilters{margin-bottom:14px}
 .fbtn{font-size:11.5px;padding:5px 11px;border-radius:3px;border:1px solid var(--line);background:rgba(255,253,247,.8);color:var(--ink2);cursor:pointer;transition:.18s;font-family:inherit}
 .fbtn.on{background:var(--cinnabar);border-color:var(--cinnabar);color:var(--paper);font-weight:800}
@@ -569,6 +580,21 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 /* 水墨分隔纹：要点区底部 */
 .kc-v2 ul::after{content:"";display:block;height:1px;margin:10px auto 0;width:60%;
   background:linear-gradient(90deg,transparent,var(--line),transparent)}
+/* V16.47 内容模板：对照/引文/方法/教材 四种形态 */
+.kc-cmp{margin-top:8px}
+.kc-cmp .cmp-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12px;line-height:1.65}
+.kc-cmp .cmp-row2:last-child{border-bottom:0}
+.cmp-cn{color:var(--ink2);padding-left:9px;border-left:3px solid var(--cinnabar)}
+.cmp-gl{color:var(--ink2);padding-left:9px;border-left:3px solid var(--azure)}
+.cmp-cn::before{content:"中 · ";color:var(--cinnabar);font-weight:700;font-size:10px}
+.cmp-gl::before{content:"世 · ";color:var(--azure);font-weight:700;font-size:10px}
+.kc-quotes{margin-top:8px}
+.kc-quotes .qrow{font-size:13px;line-height:1.7;padding:7px 10px;margin:5px 0;background:rgba(158,42,43,.04);
+  border-left:3px solid var(--gold);border-radius:0 4px 4px 0;color:var(--ink)}
+.kc-method{margin-top:8px}
+.kc-method .mstep{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.kc-method .mn{flex:0 0 22px;height:22px;border-radius:50%;background:var(--cat);color:#f4ecd8;
+  font-size:11px;font-weight:800;text-align:center;line-height:22px}
 /* V16.45 知识卡阅读体验重构：更大字号/行距、序号要点、来源次级化、操作图标化 */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .kc{background:rgba(255,253,247,.9);border:1px solid var(--line);border-left:4px solid var(--cinnabar);
@@ -580,6 +606,50 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 .kc-seal{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 .kc.flash{animation:kcflash 1.2s ease}
 @keyframes kcflash{0%,100%{box-shadow:none}25%,75%{box-shadow:0 0 0 3px var(--cinnabar);background:rgba(255,240,220,.95)}}
+/* V16.47 大纲视图：紧凑分组列表 */
+.cards.view-outline{display:block}
+.ol-group{margin-bottom:20px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:rgba(255,253,247,.7)}
+.ol-gh{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(90deg,var(--cat),transparent);
+  border-bottom:1px solid var(--line)}
+.ol-gname{font-size:14px;font-weight:800;color:var(--ink)}
+.ol-gn{font-size:10.5px;color:var(--dim);margin-left:auto}
+.ol-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px dashed var(--line);
+  cursor:pointer;transition:.15s;flex-wrap:wrap}
+.ol-row:last-child{border-bottom:0}
+.ol-row:hover{background:rgba(158,42,43,.05)}
+.ol-idx{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;flex:0 0 22px}
+.ol-title{font-size:13px;color:var(--ink);font-weight:600;flex:1;min-width:160px}
+.ol-era{font-size:10.5px;color:var(--dim)}
+.ol-cat{font-size:10px;color:var(--cat);border:1px solid var(--cat);border-radius:3px;padding:1px 6px}
+.ol-body{display:none;flex:1 1 100%;padding:8px 0 4px 32px;border-top:1px dashed var(--line);margin-top:4px}
+.ol-row.open .ol-body{display:block;animation:olIn .22s ease}
+@keyframes olIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.ol-pt{font-size:12.5px;line-height:1.75;color:var(--ink2);padding:3px 0}
+/* V16.47 时间轴视图：纵向年份轴 */
+.cards.view-timeline{display:block;position:relative;padding-left:8px}
+.tl-line{position:absolute;left:86px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--cinnabar),var(--line));opacity:.5}
+.tl-item{display:grid;grid-template-columns:74px 24px 1fr;gap:8px;align-items:start;margin-bottom:14px}
+.tl-year{text-align:right;font-size:12px;font-weight:800;color:var(--cinnabar);padding-top:12px;font-variant-numeric:tabular-nums}
+.tl-vague .tl-year{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-vague .tl-node{background:var(--paper);border-style:dashed;opacity:.7}
+.tl-node{width:14px;height:14px;border-radius:50%;background:var(--paper);border:3px solid var(--cat);
+  margin:13px auto 0;z-index:2;position:relative;box-shadow:0 0 0 3px var(--paper)}
+.tl-card{background:rgba(255,253,247,.9);border:1px solid var(--line);border-left:4px solid var(--cat);
+  border-radius:5px;padding:12px 15px;cursor:pointer;transition:.16s}
+.tl-card:hover{transform:translateX(4px);box-shadow:0 5px 16px rgba(90,60,30,.1)}
+.tl-h{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:13.5px}
+.tl-h b{color:var(--ink)}
+.tl-cat{margin-left:auto;font-size:10px;color:var(--dim)}
+.tl-card ul{margin:0;padding-left:18px}.tl-card li{font-size:12.3px;line-height:1.7;margin:4px 0;color:var(--ink2)}
+.tl-src{margin-top:6px}
+/* V16.47 聚焦模式 */
+.cards .kf-dim{opacity:.22;filter:grayscale(.6);transition:.25s}
+.cards .kf-on{transform:scale(1.015);box-shadow:0 12px 34px rgba(90,60,30,.24),0 0 0 2px var(--cat,var(--cinnabar));z-index:5;transition:.25s}
+@media(max-width:820px){
+  .tl-line{left:54px}.tl-item{grid-template-columns:46px 18px 1fr;gap:5px}
+  .tl-year{font-size:10.5px}.tl-node{width:11px;height:11px;border-width:2px}
+  .kviewhint{display:none}
+}
 .kc.gold{border-left-color:var(--gold)}.kc.blue{border-left-color:var(--azure)}.kc.purple{border-left-color:var(--violet)}
 .kc.green{border-left-color:var(--jade)}.kc.cyan{border-left-color:#4a8a86}.kc.yellow{border-left-color:var(--gold)}
 .kc h3{margin:0 0 12px;font-size:15.5px;line-height:1.5;padding-right:70px;color:var(--ink);font-weight:800}
@@ -782,7 +852,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_7a224e94be.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_27b89f8b65.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -866,6 +936,15 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 
 <section class="cv">
   <h2>四、专题知识库 <span class="badge" id="kcount">50 专题</span></h2>
+  <div class="kviewbar">
+    <div class="fbar-label">视图</div>
+    <div class="viewswitch" id="viewSwitch">
+      <button data-v="card" title="卡片视图">▦ 卡片</button>
+      <button data-v="outline" title="大纲视图">☰ 大纲</button>
+      <button data-v="timeline" title="时间轴视图">◷ 时间轴</button>
+    </div>
+    <div class="kviewhint" id="kviewHint">点卡片进入聚焦 · Esc 退出</div>
+  </div>
   <div class="fbar-label">按教材</div>
   <div class="filters bookfilters" id="bookFilters"></div>
   <div class="fbar-label">按主题</div>
@@ -910,7 +989,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var BASE='app_e1aa740d20.js';
+ var BASE='app_1b94a88077.js';
  var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
@@ -931,9 +1010,9 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      return r.text();
    }).then(function(t){if(t&&t.length>100000)exec(t);});
  };
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_e1aa740d20.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_e1aa740d20.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_e1aa740d20.js',
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1b94a88077.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1b94a88077.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1b94a88077.js',
   BASE
  ].forEach(function(u){fetchOne(u).catch(function(){});});
  /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
