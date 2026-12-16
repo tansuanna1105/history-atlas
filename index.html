@@ -325,7 +325,8 @@ h2 .badge{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-r
 /* 教材引文点击 → 相关事件弹窗 */
 .kquote{cursor:pointer;color:var(--cinnabar);border-bottom:1px dashed rgba(158,42,43,.5)}
 .kquote:hover{background:rgba(158,42,43,.08)}
-#quotePop{position:fixed;z-index:130;width:340px;max-height:360px;overflow:auto;display:none;
+/* V16.50：z-index 130→215，高于放大阅读层(200)，否则在阅读层/星图里点引文弹层被盖住 */
+#quotePop{position:fixed;z-index:215;width:340px;max-height:360px;overflow:auto;display:none;
  background:rgba(255,252,244,.98);border:1px solid var(--line);border-left:3px solid var(--cinnabar);border-radius:4px;
  box-shadow:0 10px 26px rgba(90,60,30,.28);padding:12px 14px;font-size:12.5px}
 #quotePop h5{margin:0 0 6px;color:var(--cinnabar);font-size:13.5px}
@@ -958,7 +959,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
 @keyframes geoSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.geo-spin{animation:none}}
 </style>
-<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_fee09bd1df.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
+<!--PRELOAD_START--><link rel="preload" as="fetch" href="https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/data/phases_6a5316241c.json.gz" crossorigin fetchpriority="high"><!--PRELOAD_END--></head>
 <body>
 <div class="wrap">
 <div id="boot" class="boot"><div class="boot-in"><div class="boot-seal">舆</div><div class="boot-t">载入舆图中…</div><div class="boot-s">正在解析疆域与地形数据</div></div></div>
@@ -1050,7 +1051,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
       <button data-v="outline" title="大纲视图">☰ 大纲</button>
       <button data-v="timeline" title="时间轴视图">◷ 时间轴</button>
       <button data-v="panorama" title="全景画布：拖拽平移，滚轮缩放">◈ 全景</button>
-      <button data-v="star" title="知识星图：力导向关系网络">✧ 星图</button>
+      <button data-v="star" title="线索板：力导向关系网络">📌 线索板</button>
     </div>
     <div class="font-ctrl" title="调节字号">
       <button id="fontDown" title="缩小字号">A−</button><span id="fontLvl">中</span><button id="fontUp" title="放大字号">A＋</button>
@@ -1101,7 +1102,7 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
    数据分片竞速在 app.js 内部，另有独立重试 UI。 */
 (function(){
  var READY='__ATLAS_APP_READY__';
- var BASE='app_1da9704a8f.js';
+ var BASE='app_267d2fee54.js';
  var won=false,execTried=false,tick=0,retired=false;
  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
  var giveUp=function(){
@@ -1122,9 +1123,9 @@ kbd{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padd
      return r.text();
    }).then(function(t){if(t&&t.length>100000)exec(t);});
  };
- ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1da9704a8f.js',
-  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1da9704a8f.js',
-  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_1da9704a8f.js',
+ ['https://cdn.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_267d2fee54.js',
+  'https://gcore.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_267d2fee54.js',
+  'https://fastly.jsdelivr.net/gh/tansuanna1105/history-atlas@main/app_267d2fee54.js',
   BASE
  ].forEach(function(u){fetchOne(u).catch(function(){});});
  /* Pages 源 8s 未胜出自动重试一次（force-cache 命中即时返回，未命中重走网络） */
